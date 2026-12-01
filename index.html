@@ -1,126 +1,103 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="fortune">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#07131f">
-  <meta name="description" content="只保存在当前浏览器中的个人记账本">
-  <title>我的本地记账本</title>
-  <style>
-    :root { color-scheme: dark; --bg:#07131f; --panel:#0e2030; --panel2:#122a3c; --text:#edf6fb; --muted:#91a8b8; --line:#244052; --accent:#65e6b2; --accent2:#75a8ff; --danger:#ff8c9a; --income:#64e4b0; --expense:#ff9a9a; }
-    * { box-sizing:border-box; }
-    body { margin:0; min-height:100vh; background:radial-gradient(circle at 85% 0%,#14364a 0,transparent 36%),var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
-    button,input,select { font:inherit; }
-    button { border:0; cursor:pointer; }
-    .shell { width:min(760px,100%); margin:0 auto; padding:24px 16px 80px; }
-    .topbar { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:22px; }
-    .eyebrow { color:var(--accent); font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; }
-    h1 { font-size:clamp(28px,8vw,42px); line-height:1.05; margin:8px 0 8px; letter-spacing:-.04em; }
-    h2 { font-size:20px; margin:0 0 14px; }
-    .subtitle { color:var(--muted); margin:0; }
-    .icon-btn,.ghost { background:transparent; color:var(--muted); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
-    .icon-btn:hover,.ghost:hover { color:var(--text); border-color:#47718a; }
-    .grid { display:grid; gap:12px; }
-    .summary { grid-template-columns:repeat(3,1fr); margin-bottom:16px; }
-    .card { background:linear-gradient(145deg,rgba(18,42,60,.92),rgba(10,27,41,.96)); border:1px solid var(--line); border-radius:18px; padding:16px; box-shadow:0 16px 40px rgba(0,0,0,.16); }
-    .stat-label { color:var(--muted); font-size:12px; }
-    .stat-value { font-size:20px; font-weight:800; margin-top:5px; overflow-wrap:anywhere; }
-    .income { color:var(--income); } .expense { color:var(--expense); }
-    .section { margin-top:16px; }
-    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-    label { display:block; color:var(--muted); font-size:13px; margin-bottom:6px; }
-    input,select { width:100%; border:1px solid var(--line); border-radius:12px; color:var(--text); background:#091b2a; padding:12px; outline:none; }
-    input:focus,select:focus { border-color:var(--accent2); box-shadow:0 0 0 3px rgba(117,168,255,.16); }
-    .full { grid-column:1/-1; }
-    .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
-    .primary { background:var(--accent); color:#062119; font-weight:800; padding:12px 18px; border-radius:12px; }
-    .secondary { background:#1d4360; color:var(--text); padding:12px 18px; border-radius:12px; }
-    .danger { color:var(--danger); }
-    .toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
-    .toolbar input { flex:1 1 180px; }
-    .toolbar select { flex:0 1 150px; }
-    .entry-list { display:grid; gap:10px; }
-    .entry { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 0; border-bottom:1px solid rgba(36,64,82,.75); }
-    .entry:last-child { border-bottom:0; }
-    .entry-main { min-width:0; }
-    .entry-title { font-weight:750; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .entry-meta { color:var(--muted); font-size:12px; margin-top:3px; }
-    .entry-amount { text-align:right; font-weight:800; white-space:nowrap; }
-    .entry-actions { display:flex; justify-content:flex-end; gap:5px; margin-top:5px; }
-    .mini { padding:3px 6px; color:var(--muted); background:transparent; font-size:12px; }
-    .empty { text-align:center; padding:28px 10px; color:var(--muted); }
-    .footer-note { color:var(--muted); font-size:12px; text-align:center; margin-top:22px; }
-    .hidden { display:none!important; }
-    @media(max-width:520px) { .shell{padding:18px 12px 70px;} .summary{gap:8px;} .card{padding:13px;border-radius:15px;} .stat-value{font-size:16px;} .form-grid{grid-template-columns:1fr;} .full{grid-column:auto;} .topbar{align-items:flex-start;} }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ed6245">
+<meta name="description" content="记账本">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<title>记账本</title>
+<script>try { const t = localStorage.getItem('local-ledger-theme-v1'); if (['fortune','snow','christmas'].includes(t)) document.documentElement.dataset.theme=t; } catch (_) {}</script>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main id="app" class="shell">
-    <header class="topbar">
-      <div><div class="eyebrow">PUBLIC · LOCAL ONLY</div><h1>我的本地账本</h1><p class="subtitle">任何人可打开 · 数据只保存在当前浏览器</p></div>
-    </header>
-
-    <section class="grid summary">
-      <div class="card"><div class="stat-label">本月支出</div><div id="month-expense" class="stat-value expense">¥0.00</div></div>
-      <div class="card"><div class="stat-label">本月收入</div><div id="month-income" class="stat-value income">¥0.00</div></div>
-      <div class="card"><div class="stat-label">本月结余</div><div id="month-balance" class="stat-value">¥0.00</div></div>
-    </section>
-
-    <section class="card section">
-      <h2 id="form-title">新增一笔</h2>
-      <form id="entry-form">
-        <div class="form-grid">
-          <div><label for="type">类型</label><select id="type"><option value="expense">支出</option><option value="income">收入</option></select></div>
-          <div><label for="amount">金额（元）</label><input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required></div>
-          <div><label for="category">分类</label><select id="category"><option>餐饮</option><option>交通</option><option>购物</option><option>住房</option><option>医疗</option><option>娱乐</option><option>工资</option><option>其他</option></select></div>
-          <div><label for="date">日期</label><input id="date" type="date" required></div>
-          <div class="full"><label for="note">备注</label><input id="note" maxlength="100" placeholder="例如：午餐、软件订阅、工资"></div>
-        </div>
-        <div class="actions"><button class="primary" type="submit" id="save-btn">保存记账</button><button class="ghost hidden" type="button" id="cancel-edit">取消编辑</button></div>
-      </form>
-    </section>
-
-    <section class="card section">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">记账记录</h2><div class="actions" style="margin:0"><button id="export-btn" class="ghost">导出</button><button id="import-btn" class="ghost">导入</button><input id="import-file" class="hidden" type="file" accept="application/json"></div></div>
-      <div class="toolbar" style="margin-top:14px"><input id="search" placeholder="搜索备注或分类"><input id="month-filter" type="month"><select id="type-filter"><option value="all">全部类型</option><option value="expense">支出</option><option value="income">收入</option></select></div>
-      <div id="entry-list" class="entry-list"></div>
-    </section>
-    <div class="footer-note">任何知道网址的人都可以打开本页面；每个浏览器分别保存自己的账目。请定期导出 JSON 备份。</div>
-  </main>
-<script>
-(() => {
-  const KEY = 'local-ledger-v1';
-  const $ = id => document.getElementById(id);
-  let entries = loadEntries();
-  let editingId = null;
-  const today = new Date().toISOString().slice(0,10);
-
-  function loadEntries(){ try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } }
-  function saveEntries(){ localStorage.setItem(KEY, JSON.stringify(entries)); }
-  function money(n){ return '¥' + Number(n || 0).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
-  function escapeHtml(s){ return String(s ?? '').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
-  function monthNow(){ return new Date().toISOString().slice(0,7); }
-  function render(){
-    const selectedMonth=$('month-filter').value || monthNow();
-    const monthEntries=entries.filter(e=>e.date.startsWith(selectedMonth));
-    const expense=monthEntries.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amount,0);
-    const income=monthEntries.filter(e=>e.type==='income').reduce((s,e)=>s+e.amount,0);
-    $('month-expense').textContent=money(expense); $('month-income').textContent=money(income); $('month-balance').textContent=money(income-expense); $('month-balance').className='stat-value '+(income-expense<0?'expense':'income');
-    const query=$('search').value.trim().toLowerCase(); const tf=$('type-filter').value;
-    const filtered=entries.filter(e=>{ const text=(e.note+' '+e.category).toLowerCase(); return (!query||text.includes(query)) && (tf==='all'||e.type===tf) && (!selectedMonth||e.date.startsWith(selectedMonth)); }).sort((a,b)=>(b.date+b.createdAt).localeCompare(a.date+a.createdAt));
-    $('entry-list').innerHTML=filtered.length?filtered.map(e=>`<div class="entry"><div class="entry-main"><div class="entry-title">${escapeHtml(e.note||e.category)}</div><div class="entry-meta">${escapeHtml(e.date)} · ${escapeHtml(e.category)}</div></div><div><div class="entry-amount ${e.type==='income'?'income':'expense'}">${e.type==='income'?'+':'−'}${money(e.amount)}</div><div class="entry-actions"><button class="mini" data-edit="${e.id}">编辑</button><button class="mini danger" data-delete="${e.id}">删除</button></div></div></div>`).join(''):'<div class="empty">还没有符合条件的记录</div>';
-    document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>startEdit(b.dataset.edit));
-    document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>removeEntry(b.dataset.delete));
-  }
-  function resetForm(){ editingId=null; $('form-title').textContent='新增一笔'; $('save-btn').textContent='保存记账'; $('cancel-edit').classList.add('hidden'); $('entry-form').reset(); $('date').value=today; $('type').value='expense'; }
-  function startEdit(id){ const e=entries.find(x=>x.id===id); if(!e)return; editingId=id; $('form-title').textContent='编辑记录'; $('save-btn').textContent='保存修改'; $('cancel-edit').classList.remove('hidden'); $('type').value=e.type; $('amount').value=e.amount; $('category').value=e.category; $('date').value=e.date; $('note').value=e.note||''; window.scrollTo({top:0,behavior:'smooth'}); }
-  function removeEntry(id){ if(!confirm('确定删除这条记录吗？'))return; entries=entries.filter(e=>e.id!==id); saveEntries(); render(); }
-  $('entry-form').onsubmit=e=>{ e.preventDefault(); const amount=Number($('amount').value); if(!(amount>0))return; const item={id:editingId||crypto.randomUUID(),type:$('type').value,amount,category:$('category').value,date:$('date').value,note:$('note').value.trim(),createdAt:editingId?(entries.find(x=>x.id===editingId)?.createdAt||new Date().toISOString()):new Date().toISOString()}; if(editingId) entries=entries.map(x=>x.id===editingId?item:x); else entries.push(item); saveEntries(); resetForm(); render(); };
-  $('cancel-edit').onclick=resetForm; $('search').oninput=render; $('month-filter').oninput=render; $('type-filter').onchange=render;
-  $('export-btn').onclick=()=>{ const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),entries},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='local-ledger-backup-'+today+'.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); };
-  $('import-btn').onclick=()=>$('import-file').click(); $('import-file').onchange=async()=>{ const f=$('import-file').files[0]; if(!f)return; try{const data=JSON.parse(await f.text()); if(!Array.isArray(data.entries))throw Error(); if(!confirm(`将导入 ${data.entries.length} 条记录，并覆盖当前本地记录，继续吗？`))return; entries=data.entries; saveEntries(); render(); alert('导入完成');}catch{alert('导入失败：文件格式不正确');} $('import-file').value=''; };
-  $('month-filter').value=monthNow(); $('date').value=today; render();
-})();
-</script>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+ <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="i-up-right" viewBox="0 0 24 24"><path d="M5 19 19 5M9 5h10v10"/></symbol>
+ <symbol id="i-down-left" viewBox="0 0 24 24"><path d="M19 5 5 19M5 9v10h10"/></symbol>
+ <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 8V6a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V7m19 6h-5a2 2 0 0 0 0 4h5"/></symbol>
+ <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="15" cy="6" rx="7" ry="3"/><path d="M8 6v4c0 1.7 3.1 3 7 3s7-1.3 7-3V6M8 13c-3.6 0-6 1.4-6 3s3.1 3 7 3 7-1.3 7-3v-3M2 16v3c0 1.7 3.1 3 7 3s7-1.3 7-3v-3"/></symbol>
+ <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6M10 14l1-4L19 2l3 3-8 8-4 1Z"/></symbol>
+ <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20 3h-7L3 13a2 2 0 0 0 0 3l5 5a2 2 0 0 0 3 0l10-10V4a1 1 0 0 0-1-1Z"/><circle cx="17" cy="7" r="1.2"/></symbol>
+ <symbol id="i-list" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M8 8h8m-8 4h8m-8 4h4"/></symbol>
+ <symbol id="i-food" viewBox="0 0 24 24"><path d="M3 12h18c0 5-4 8-9 8s-9-3-9-8Zm5 8h8M7 8c-2-2 2-3 0-5m5 5c-2-2 2-3 0-5m5 5c-2-2 2-3 0-5"/></symbol>
+ <symbol id="i-fork" viewBox="0 0 24 24"><path d="M4 3v5a4 4 0 0 0 8 0V3M8 3v18m12-18c-3 1-4 5-4 8h4m0-8v18"/></symbol>
+ <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="16" rx="4"/><path d="M4 11h16M7 19v2m10-2v2M8 7h8"/><circle cx="8" cy="15" r=".7"/><circle cx="16" cy="15" r=".7"/></symbol>
+ <symbol id="i-cart" viewBox="0 0 24 24"><path d="M2 3h3l3 13h12l2-10H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></symbol>
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H3Zm6 10v-7h6v7"/></symbol>
+ <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-3 3-1 7 1 9l7 7 7-7c2-2 4-6 1-9Z"/></symbol>
+ <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.2.9-4.5 4.4 1.1 6.2-5.5-3-5.5 3 1.1-6.2-4.5-4.4 6.2-.9Z"/></symbol>
+ <symbol id="i-bag" viewBox="0 0 24 24"><path d="m8 3 4 2 4-2 2 3-3 3c5 3 7 6 6 9-1 3-5 3-9 3s-8 0-9-3c-1-3 1-6 6-9L6 6Zm1 6h6m-6 4 3 3 3-3m-3 3v3m-3-3h6"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+ <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+ <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 2-2c0-1-.7-1.5-.7-2.3a1.7 1.7 0 0 1 1.7-1.7h1.8A3.2 3.2 0 0 0 21 11.8C21 6.9 17 3 12 3Z"/><circle cx="7.5" cy="11" r=".8"/><circle cx="10" cy="7" r=".8"/><circle cx="15" cy="7" r=".8"/><circle cx="18" cy="11" r=".8"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+ <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+ <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+ <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 16v5h16v-5"/></symbol>
+</svg>
+<main class="shell">
+ <header class="hero">
+  <div class="hero-art" role="img" aria-label="招财福袋和小狗"></div>
+  <button type="button" class="theme-pill" id="theme-open" aria-label="切换主题" aria-haspopup="dialog"><svg class="icon"><use href="#i-palette"/></svg><span id="theme-name">招财进宝</span><svg class="icon small"><use href="#i-down"/></svg></button>
+  <div class="hero-text">
+   <h1><span>记账本</span></h1>
+   <button type="button" class="month-pill" id="month-open" aria-label="选择月份"><svg class="icon"><use href="#i-calendar"/></svg><span id="month-label"></span><svg class="icon small"><use href="#i-down"/></svg></button>
+  </div>
+ </header>
+ <section class="summary panel" aria-label="月度统计">
+  <div class="stat"><div class="stat-label"><span class="stat-icon coral"><svg class="icon"><use href="#i-fork"/></svg></span><span id="expense-label">本月支出</span></div><strong id="month-expense" class="expense money">¥0.00</strong></div>
+  <div class="stat"><div class="stat-label"><span class="stat-icon green"><svg class="icon"><use href="#i-wallet"/></svg></span><span id="income-label">本月收入</span></div><strong id="month-income" class="income money">¥0.00</strong></div>
+  <div class="stat"><div class="stat-label"><span class="stat-icon gold"><svg class="icon"><use href="#i-coins"/></svg></span><span id="balance-label">本月结余</span></div><strong id="month-balance" class="money">¥0.00</strong></div>
+ </section>
+ <div class="action-wrap"><span class="spark left" aria-hidden="true"><i></i><i></i><i></i></span><button class="primary add-button" id="add-entry" type="button"><svg class="icon"><use href="#i-edit"/></svg>记一笔</button><span class="spark right" aria-hidden="true"><i></i><i></i><i></i></span></div>
+ <section class="filters panel" aria-label="账目筛选">
+  <div class="segmented" role="group" aria-label="收支类型">
+   <button class="filter active" data-filter="all" type="button" aria-pressed="true">全部</button>
+   <button class="filter" data-filter="expense" type="button" aria-pressed="false"><svg class="icon expense"><use href="#i-up-right"/></svg>支出</button>
+   <button class="filter" data-filter="income" type="button" aria-pressed="false"><svg class="icon income"><use href="#i-down-left"/></svg>收入</button>
+  </div>
+  <label class="category-filter"><svg class="icon"><use href="#i-tag"/></svg><select id="category-filter" aria-label="按分类筛选"><option value="all">分类</option></select><svg class="icon small"><use href="#i-down"/></svg></label>
+ </section>
+ <section class="records panel" aria-labelledby="records-heading">
+  <header class="records-header"><h2 id="records-heading"><svg class="icon"><use href="#i-list"/></svg>最近记录</h2><div class="record-tools"><button class="icon-btn" id="search-toggle" type="button" aria-label="搜索记录" aria-expanded="false"><svg class="icon"><use href="#i-search"/></svg></button><button class="icon-btn" id="backup-open" type="button" aria-label="导入和导出" title="导入和导出"><svg class="icon"><use href="#i-more"/></svg></button></div></header>
+  <div id="search-wrap" class="search-wrap" hidden><svg class="icon"><use href="#i-search"/></svg><input id="search" type="search" placeholder="搜索分类或备注" aria-label="搜索分类或备注"></div>
+  <div id="entry-list" class="entry-list" aria-live="polite"></div>
+ </section>
+ <div id="storage-error" role="alert" class="error-banner" hidden></div>
+</main>
+<div id="entry-modal" class="overlay" hidden>
+ <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="form-title" tabindex="-1">
+  <div class="sheet-handle"></div><header class="sheet-header"><h2 id="form-title">记一笔</h2><button class="icon-btn" type="button" data-close="entry-modal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></header>
+  <form id="entry-form">
+   <div class="type-picker" role="group" aria-label="账目类型"><button type="button" class="type-option selected" data-type="expense" aria-pressed="true">支出</button><button type="button" class="type-option" data-type="income" aria-pressed="false">收入</button></div>
+   <label class="field amount-field" for="amount">金额（元）<div class="amount-input"><span>¥</span><input id="amount" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" maxlength="15" required></div></label>
+   <label class="field" for="category">分类<select id="category" required></select></label>
+   <label class="field" for="date">日期<input id="date" type="date" required min="1900-01-01" max="9999-12-31"></label>
+   <label class="field" for="note">备注<input id="note" maxlength="100" placeholder="添加备注（选填）" autocomplete="off"></label>
+   <div id="form-error" class="form-error" role="alert" hidden></div>
+   <button type="submit" class="primary save-button" id="save-btn">保存记账</button>
+   <button type="button" class="delete-button" id="delete-btn" hidden><svg class="icon"><use href="#i-trash"/></svg>删除记录</button>
+  </form>
+ </section>
+</div>
+<div id="month-modal" class="overlay" hidden><section class="sheet small-sheet" role="dialog" aria-modal="true" aria-labelledby="month-title" tabindex="-1"><div class="sheet-handle"></div><header class="sheet-header"><h2 id="month-title">选择月份</h2><button class="icon-btn" type="button" data-close="month-modal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></header><div class="month-pickers"><label class="field">年份<select id="year-select"></select></label><label class="field">月份<select id="month-select"></select></label></div><button type="button" class="primary save-button" id="month-apply">确定</button><button type="button" class="text-button" id="month-current">返回本月</button></section></div>
+<div id="backup-modal" class="overlay" hidden><section class="sheet small-sheet" role="dialog" aria-modal="true" aria-labelledby="backup-title" tabindex="-1"><div class="sheet-handle"></div><header class="sheet-header"><h2 id="backup-title">账目备份</h2><button class="icon-btn" type="button" data-close="backup-modal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></header><button class="menu-item" type="button" id="export-btn"><svg class="icon"><use href="#i-download"/></svg>导出 JSON</button><button class="menu-item" type="button" id="import-btn"><svg class="icon"><use href="#i-upload"/></svg>导入 JSON</button><input id="import-file" type="file" accept=".json,application/json" hidden></section></div>
+<div id="theme-modal" class="overlay" hidden>
+ <section class="sheet theme-sheet" role="dialog" aria-modal="true" aria-labelledby="theme-title" tabindex="-1">
+  <div class="sheet-handle"></div><header class="sheet-header"><h2 id="theme-title">选择主题</h2><button class="icon-btn" type="button" data-close="theme-modal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></header>
+  <div class="theme-grid" role="group" aria-label="主题">
+   <button class="theme-choice" type="button" data-theme-choice="fortune" aria-pressed="true"><span class="theme-preview fortune-preview"><img src="assets/fortune.webp" alt=""><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="theme-choice-name">招财进宝</span><span class="theme-swatches" aria-hidden="true"><i style="background:#ea664b"></i><i style="background:#ffd68b"></i><i style="background:#fff3e4"></i></span></button>
+   <button class="theme-choice" type="button" data-theme-choice="snow" aria-pressed="false"><span class="theme-preview snow-preview"><img src="assets/snow-tea.webp" alt=""><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="theme-choice-name">雪中品茶</span><span class="theme-swatches" aria-hidden="true"><i style="background:#537ab0"></i><i style="background:#b3d8ee"></i><i style="background:#fff3bf"></i></span></button>
+   <button class="theme-choice" type="button" data-theme-choice="christmas" aria-pressed="false"><span class="theme-preview christmas-preview"><img src="assets/christmas.webp" alt=""><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="theme-choice-name">圣诞快乐</span><span class="theme-swatches" aria-hidden="true"><i style="background:#347362"></i><i style="background:#db6962"></i><i style="background:#ffe7a2"></i></span></button>
+  </div>
+ </section>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="app.js" defer></script>
 </body>
 </html>
