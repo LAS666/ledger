@@ -171,8 +171,39 @@
   $('delete-btn').addEventListener('click',()=>{if(!editingId||!confirm('确定删除这条记录吗？'))return;if(persist(entries.filter(e=>e.id!==editingId))){closeModal('entry-modal');refreshCategories();render();showToast('记录已删除');}});
   document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(c=>{const active=c===b;c.classList.toggle('active',active);c.setAttribute('aria-pressed',String(active));});render();}));
   $('category-filter').addEventListener('change',render);$('search').addEventListener('input',render);$('search-toggle').addEventListener('click',()=>{const show=$('search-wrap').hidden;$('search-wrap').hidden=!show;$('search-toggle').setAttribute('aria-expanded',String(show));if(show)$('search').focus();else{$('search').value='';render();}});
-  $('month-open').addEventListener('click',()=>{const currentYear=Number(nowMonth().slice(0,4));const selectedYear=Number(selectedMonth.slice(0,4));const allYears=[...new Set([...Array.from({length:31},(_,i)=>currentYear+10-i),...entries.map(e=>Number(e.date.slice(0,4))),selectedYear])].sort((a,b)=>b-a);options($('year-select'),allYears.map(n=>[String(n),n+'年']),String(selectedYear));options($('month-select'),Array.from({length:12},(_,i)=>[pad(i+1),(i+1)+'月']),selectedMonth.slice(5));openModal('month-modal');});
-  $('month-apply').addEventListener('click',()=>{selectedMonth=$('year-select').value+'-'+$('month-select').value;closeModal('month-modal');render();});$('month-current').addEventListener('click',()=>{selectedMonth=nowMonth();closeModal('month-modal');render();});
+  // V5: Home month dialog uses custom year/month grids, never native selects.
+  let homeYear, homeMonth, homePeriodMode = null, homeYearPage;
+  function yearStart(year){return 1900+Math.floor((year-1900)/12)*12;}
+  function renderHomePeriod(){
+    $('home-year-label').textContent=homeYear+'年';$('home-month-label').textContent=homeMonth+'月';
+    $('home-year-open').setAttribute('aria-expanded',String(homePeriodMode==='year'));
+    $('home-month-open').setAttribute('aria-expanded',String(homePeriodMode==='month'));
+    const panel=$('home-period-panel');panel.hidden=!homePeriodMode;
+    if(!homePeriodMode)return;
+    const isYear=homePeriodMode==='year', grid=$('home-period-grid');
+    $('home-period-nav').classList.toggle('months-mode',!isYear);
+    $('home-year-prev').hidden=!isYear;$('home-year-next').hidden=!isYear;
+    $('home-year-prev').disabled=homeYearPage<=1900;$('home-year-next').disabled=homeYearPage+11>=9999;
+    $('home-period-range').textContent=isYear?homeYearPage+' — '+Math.min(9999,homeYearPage+11)+'年':homeYear+'年 · 选择月份';
+    grid.setAttribute('aria-label',isYear?'年份选项':'月份选项');grid.replaceChildren();
+    const values=isYear?Array.from({length:12},(_,i)=>homeYearPage+i).filter(y=>y<=9999):Array.from({length:12},(_,i)=>i+1);
+    for(const value of values){
+      const button=document.createElement('button');button.type='button';button.className='calendar-jump-choice';button.dataset[isYear?'year':'month']=String(value);
+      button.textContent=value+(isYear?'年':'月');button.setAttribute('aria-pressed',String(value===(isYear?homeYear:homeMonth)));
+      button.addEventListener('click',()=>{
+        if(isYear){homeYear=value;homePeriodMode='month';renderHomePeriod();$('home-month-open').focus({preventScroll:true});}
+        else{homeMonth=value;homePeriodMode=null;renderHomePeriod();$('home-month-open').focus({preventScroll:true});}
+      });grid.append(button);
+    }
+  }
+  function toggleHomePeriod(mode){homePeriodMode=homePeriodMode===mode?null:mode;if(homePeriodMode==='year')homeYearPage=yearStart(homeYear);renderHomePeriod();}
+  $('home-year-open').addEventListener('click',()=>toggleHomePeriod('year'));
+  $('home-month-open').addEventListener('click',()=>toggleHomePeriod('month'));
+  $('home-year-prev').addEventListener('click',()=>{if(homeYearPage>1900){homeYearPage-=12;renderHomePeriod();}});
+  $('home-year-next').addEventListener('click',()=>{if(homeYearPage+11<9999){homeYearPage+=12;renderHomePeriod();}});
+  $('month-open').addEventListener('click',()=>{[homeYear,homeMonth]=selectedMonth.split('-').map(Number);homeYearPage=yearStart(homeYear);homePeriodMode=null;renderHomePeriod();openModal('month-modal',false,$('month-open'));});
+  $('month-apply').addEventListener('click',()=>{selectedMonth=String(homeYear).padStart(4,'0')+'-'+pad(homeMonth);closeModal('month-modal');render();});
+  $('month-current').addEventListener('click',()=>{selectedMonth=nowMonth();closeModal('month-modal');render();});
   $('theme-open').addEventListener('click',()=>openModal('theme-modal'));
   document.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>{applyTheme(b.dataset.themeChoice,true);closeModal('theme-modal');}));
   $('backup-open').addEventListener('click',()=>openModal('backup-modal'));

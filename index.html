@@ -49,7 +49,7 @@
   <button type="button" class="theme-pill" id="theme-open" aria-label="切换主题" aria-haspopup="dialog"><svg class="icon"><use href="#i-palette"/></svg><span id="theme-name">招财进宝</span><svg class="icon small"><use href="#i-down"/></svg></button>
   <div class="hero-text">
    <h1><span>记账本</span></h1>
-   <button type="button" class="month-pill" id="month-open" aria-label="选择月份"><svg class="icon"><use href="#i-calendar"/></svg><span id="month-label"></span><svg class="icon small"><use href="#i-down"/></svg></button>
+   <button type="button" class="month-pill" id="month-open" aria-label="选择月份" aria-haspopup="dialog" aria-expanded="false" aria-controls="month-modal"><svg class="icon"><use href="#i-calendar"/></svg><span id="month-label"></span><svg class="icon small"><use href="#i-down"/></svg></button>
   </div>
  </header>
  <section class="summary panel" aria-label="月度统计">
@@ -88,7 +88,20 @@
   </form>
  </section>
 </div>
-<div id="month-modal" class="overlay" hidden><section class="sheet small-sheet" role="dialog" aria-modal="true" aria-labelledby="month-title" tabindex="-1"><div class="sheet-handle"></div><header class="sheet-header"><h2 id="month-title">选择月份</h2><button class="icon-btn" type="button" data-close="month-modal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></header><div class="month-pickers"><label class="field">年份<select id="year-select"></select></label><label class="field">月份<select id="month-select"></select></label></div><button type="button" class="primary save-button" id="month-apply">确定</button><button type="button" class="text-button" id="month-current">返回本月</button></section></div>
+<div id="month-modal" class="overlay picker-overlay" hidden>
+ <section class="sheet small-sheet picker-sheet month-sheet" role="dialog" aria-modal="true" aria-labelledby="month-title" tabindex="-1">
+  <div class="sheet-handle"></div><header class="sheet-header"><h2 id="month-title">选择月份</h2><button class="icon-btn" type="button" data-close="month-modal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></header>
+  <div class="month-pickers">
+   <div class="field"><label id="home-year-heading" for="home-year-open">年份</label><button type="button" class="picker-field home-period-field" id="home-year-open" aria-labelledby="home-year-heading home-year-label" aria-expanded="false" aria-controls="home-period-panel"><span class="picker-field-value" id="home-year-label"></span><svg class="icon small picker-chevron"><use href="#i-down"/></svg></button></div>
+   <div class="field"><label id="home-month-heading" for="home-month-open">月份</label><button type="button" class="picker-field home-period-field" id="home-month-open" aria-labelledby="home-month-heading home-month-label" aria-expanded="false" aria-controls="home-period-panel"><span class="picker-field-value" id="home-month-label"></span><svg class="icon small picker-chevron"><use href="#i-down"/></svg></button></div>
+  </div>
+  <div class="home-period-panel" id="home-period-panel" hidden>
+   <div class="home-period-nav" id="home-period-nav"><button type="button" class="calendar-arrow" id="home-year-prev" aria-label="上一组年份"><svg class="icon"><use href="#i-chevron-left"/></svg></button><span id="home-period-range" aria-live="polite"></span><button type="button" class="calendar-arrow" id="home-year-next" aria-label="下一组年份"><svg class="icon"><use href="#i-chevron-right"/></svg></button></div>
+   <div class="calendar-jump-panel home-period-grid" id="home-period-grid" role="group" aria-label="年份选项"></div>
+  </div>
+  <button type="button" class="primary save-button" id="month-apply">确定</button><button type="button" class="text-button" id="month-current">返回本月</button>
+ </section>
+</div>
 <div id="backup-modal" class="overlay" hidden><section class="sheet small-sheet" role="dialog" aria-modal="true" aria-labelledby="backup-title" tabindex="-1"><div class="sheet-handle"></div><header class="sheet-header"><h2 id="backup-title">账目备份</h2><button class="icon-btn" type="button" data-close="backup-modal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></header><button class="menu-item" type="button" id="export-btn"><svg class="icon"><use href="#i-download"/></svg>导出 JSON</button><button class="menu-item" type="button" id="import-btn"><svg class="icon"><use href="#i-upload"/></svg>导入 JSON</button><input id="import-file" type="file" accept=".json,application/json" hidden></section></div>
 <div id="theme-modal" class="overlay" hidden>
  <section class="sheet theme-sheet" role="dialog" aria-modal="true" aria-labelledby="theme-title" tabindex="-1">
