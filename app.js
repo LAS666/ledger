@@ -30,7 +30,9 @@
   const asCents = n => Math.round(Number(n)*100);
   const money = cents => (cents < 0 ? '−' : '')+'¥'+(Math.abs(cents)/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
   const MAX_CENTS = 99999999999;
-  let entries = [], readError = false, selectedMonth = nowMonth(), filter = 'all', editingId = null, formType = 'expense', opened = null, lastFocus = null, toastTimer;
+  let entries = [], readError = false, selectedMonth = nowMonth(), filter = 'all', editingId = null, formType = 'expense', opened = null, toastTimer;
+  const modalStack = [];
+  let categoryTarget = null, calendarYear = 2026, calendarMonth = 1, calendarMode = 'days', yearPage = 2020;
   const validDate = s => { if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false; const [y,m,d]=s.split('-').map(Number); if(y<1900||m<1||m>12||d<1)return false; return d<=new Date(y,m,0).getDate(); };
   function normalize(list){
     if(!Array.isArray(list))throw Error('账目格式不正确');
@@ -56,6 +58,7 @@
   function options(select, values, selected){select.replaceChildren(...values.map(v=>{const o=document.createElement('option');o.value=Array.isArray(v)?v[0]:v;o.textContent=Array.isArray(v)?v[1]:v;return o;}));if([...select.options].some(o=>o.value===selected))select.value=selected;}
   function refreshCategories(){const categories=[...new Set([...expenseCategories,...incomeCategories,...entries.map(e=>e.category)])];options($('category-filter'),[['all','分类'],...categories],$('category-filter').value||'all');}
   function render(){
+    syncFilterCategory();
     const [y,m]=selectedMonth.split('-');$('month-label').textContent=`${y}年${Number(m)}月`;
     const thisMonth=selectedMonth===nowMonth();const prefix=thisMonth?'本月':`${Number(m)}月`;
     $('expense-label').textContent=prefix+'支出';$('income-label').textContent=prefix+'收入';$('balance-label').textContent=prefix+'结余';
@@ -75,13 +78,92 @@
     }
     list.append(frag);
   }
-  function openModal(name){if(opened)closeModal(opened);lastFocus=document.activeElement;opened=name;$(name).hidden=false;document.body.classList.add('no-scroll');document.querySelector('.shell').inert=true;$(name).querySelector('.sheet').focus({preventScroll:true});}
-  function closeModal(name){$(name).hidden=true;if(opened===name){opened=null;document.body.classList.remove('no-scroll');document.querySelector('.shell').inert=false;if(lastFocus&&document.contains(lastFocus))lastFocus.focus({preventScroll:true});}}
+  // Child pickers open above the editor; closing them never resets the form.
+  function openModal(name, nested=false, trigger=null){
+    if(opened&&!nested){while(modalStack.length)closeModal(opened);}
+    const focus=trigger||document.activeElement;
+    if(opened){$(opened).inert=true;$(opened).setAttribute('aria-hidden','true');}
+    modalStack.push({name,focus,trigger});opened=name;
+    $(name).hidden=false;$(name).inert=false;$(name).removeAttribute('aria-hidden');
+    $(name).style.zIndex=String(5+modalStack.length-1);
+    if(trigger)trigger.setAttribute('aria-expanded','true');
+    document.body.classList.add('no-scroll');document.querySelector('.shell').inert=true;
+    const sheet=$(name).querySelector('.sheet');sheet.scrollTop=0;sheet.focus({preventScroll:true});
+  }
+  function closeModal(name){
+    if(opened!==name)return;
+    const item=modalStack.pop();$(name).hidden=true;$(name).inert=false;
+    if(item.trigger)item.trigger.setAttribute('aria-expanded','false');
+    opened=modalStack.length?modalStack[modalStack.length-1].name:null;
+    if(opened){$(opened).inert=false;$(opened).removeAttribute('aria-hidden');}
+    else{document.body.classList.remove('no-scroll');document.querySelector('.shell').inert=false;}
+    if(item.focus&&document.contains(item.focus)&&item.focus.getClientRects().length)item.focus.focus({preventScroll:true});
+  }
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
   document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id);}));
   document.addEventListener('keydown',e=>{if(!opened)return;if(e.key==='Escape'){closeModal(opened);return;}if(e.key==='Tab'){const els=[...$(opened).querySelectorAll('button,input,select')].filter(el=>!el.hidden&&!el.disabled&&el.getClientRects().length);if(!els.length)return;const first=els[0],last=els[els.length-1];if(e.shiftKey&&(document.activeElement===first||!els.includes(document.activeElement))){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
-  function updateType(type, cat){formType=type;document.querySelectorAll('[data-type]').forEach(b=>{const active=b.dataset.type===type;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});const categories=[...new Set([...(type==='income'?incomeCategories:expenseCategories),...entries.filter(e=>e.type===type).map(e=>e.category),...(cat?[cat]:[])])];options($('category'),categories,cat||'');}
-  function openEntry(e){editingId=e?e.id:null;$('entry-form').reset();$('form-title').textContent=e?'编辑记录':'记一笔';$('save-btn').textContent=e?'保存修改':'保存记账';$('delete-btn').hidden=!e;$('form-error').hidden=true;updateType(e?e.type:'expense',e?.category);$('amount').value=e?Number(e.amount).toFixed(2):'';$('date').value=e?e.date:(selectedMonth===nowMonth()?today():selectedMonth+'-01');$('note').value=e?.note||'';openModal('entry-modal');}
+  function updateType(type, cat){formType=type;document.querySelectorAll('[data-type]').forEach(b=>{const active=b.dataset.type===type;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});const categories=[...new Set([...(type==='income'?incomeCategories:expenseCategories),...entries.filter(e=>e.type===type).map(e=>e.category),...(cat?[cat]:[])])];options($('category'),categories,cat||'');syncEntryCategory();}
+  function categoryIcon(value, isIncome=false){return value==='all'?'grid':(Object.prototype.hasOwnProperty.call(catIcons,value)?catIcons[value]:(isIncome?'bag':'tag'));}
+  function syncFilterCategory(){const value=$('category-filter').value||'all';$('filter-category-label').textContent=value==='all'?'分类':value;$('filter-category-open').classList.toggle('has-selection',value!=='all');$('filter-category-open').setAttribute('aria-label',value==='all'?'按分类筛选':'按分类筛选：'+value);}
+  function syncEntryCategory(){const value=$('category').value;const icon=categoryIcon(value,formType==='income');$('entry-category-label').textContent=value;$('entry-category-icon').className='picker-field-icon cat-'+(catStyles[icon]||'tag');$('entry-category-icon').replaceChildren(makeIcon(icon));}
+  function formatDate(value){if(!validDate(value))return '选择日期';const [y,m,d]=value.split('-').map(Number);return `${y}年${m}月${d}日`;}
+  function syncEntryDate(){$('entry-date-label').textContent=formatDate($('date').value);}
+  function openCategory(target){
+    categoryTarget=target;const select=$(target),current=select.value;
+    const trigger=$(target==='category-filter'?'filter-category-open':'entry-category-open');
+    $('category-title').textContent=target==='category-filter'?'筛选分类':'选择分类';
+    const grid=$('category-options');grid.replaceChildren();
+    for(const option of select.options){
+      const value=option.value;const b=document.createElement('button');b.type='button';b.className='category-choice';b.dataset.category=value;b.setAttribute('aria-pressed',String(value===current));
+      const icon=categoryIcon(value,target==='category'&&formType==='income');
+      const bubble=document.createElement('span');bubble.className='choice-icon cat-'+(catStyles[icon]||'tag');bubble.append(makeIcon(icon));
+      const label=document.createElement('span');label.className='choice-label';label.textContent=value==='all'?'全部分类':option.textContent;
+      const check=document.createElement('span');check.className='choice-check';check.append(makeIcon('check'));b.append(bubble,label,check);
+      b.addEventListener('click',()=>{select.value=value;if(categoryTarget==='category-filter'){render();}else syncEntryCategory();closeModal('category-modal');});grid.append(b);
+    }
+    openModal('category-modal',target==='category',trigger);
+  }
+  $('filter-category-open').addEventListener('click',()=>openCategory('category-filter'));
+  $('entry-category-open').addEventListener('click',()=>openCategory('category'));
+  function dayValue(year,month,day){return String(year).padStart(4,'0')+'-'+pad(month)+'-'+pad(day);}
+  function setCalendarMode(mode){calendarMode=mode;if(mode==='years')yearPage=Math.floor(calendarYear/12)*12;renderCalendar();}
+  function renderCalendar(){
+    const jump=$('calendar-jump-panel');jump.hidden=calendarMode==='days';$('calendar-days').hidden=calendarMode!=='days';
+    $('calendar-year').textContent=calendarYear+'年';$('calendar-month').textContent=calendarMonth+'月';
+    $('calendar-year').setAttribute('aria-expanded',String(calendarMode==='years'));$('calendar-month').setAttribute('aria-expanded',String(calendarMode==='months'));
+    $('calendar-prev').setAttribute('aria-label',calendarMode==='years'?'上一组年份':calendarMode==='months'?'上一年':'上一个月');
+    $('calendar-next').setAttribute('aria-label',calendarMode==='years'?'下一组年份':calendarMode==='months'?'下一年':'下一个月');
+    $('calendar-prev').disabled=calendarMode==='years'?yearPage<=1900:calendarYear<=1900&&(calendarMode==='months'||calendarMonth===1);
+    $('calendar-next').disabled=calendarMode==='years'?yearPage+11>=9999:calendarYear>=9999&&(calendarMode==='months'||calendarMonth===12);
+    $('calendar-current').textContent='已选 '+formatDate($('date').value);
+    if(calendarMode!=='days'){
+      jump.replaceChildren();const values=calendarMode==='years'?Array.from({length:12},(_,i)=>yearPage+i).filter(v=>v>=1900&&v<=9999):Array.from({length:12},(_,i)=>i+1);
+      for(const value of values){const b=document.createElement('button');b.type='button';b.className='calendar-jump-choice';b.textContent=value+(calendarMode==='years'?'年':'月');b.setAttribute('aria-pressed',String(value===(calendarMode==='years'?calendarYear:calendarMonth)));b.addEventListener('click',()=>{if(calendarMode==='years'){calendarYear=value;calendarMode='months';}else{calendarMonth=value;calendarMode='days';}renderCalendar();});jump.append(b);}return;
+    }
+    const grid=$('calendar-grid');grid.replaceChildren();
+    const first=new Date(calendarYear,calendarMonth-1,1),offset=(first.getDay()+6)%7,days=new Date(calendarYear,calendarMonth,0).getDate(),selected=$('date').value,localToday=today();
+    // Always six weeks, so the sheet does not jump when moving between months.
+    for(let i=0;i<42;i++){
+      const day=i-offset+1;
+      if(day<1||day>days){const empty=document.createElement('span');empty.className='calendar-blank';empty.setAttribute('aria-hidden','true');grid.append(empty);continue;}
+      const value=dayValue(calendarYear,calendarMonth,day);const b=document.createElement('button');b.type='button';b.className='calendar-day';b.dataset.date=value;b.textContent=String(day);b.setAttribute('aria-label',formatDate(value));b.setAttribute('aria-pressed',String(value===selected));
+      if(value===localToday){b.classList.add('is-today');b.setAttribute('aria-current','date');}
+      b.addEventListener('click',()=>chooseDate(value));grid.append(b);
+    }
+  }
+  function chooseDate(value){if(!validDate(value))return;$('date').value=value;syncEntryDate();closeModal('date-modal');}
+  function moveCalendar(delta){
+    if(calendarMode==='years'){yearPage+=delta*12;}
+    else if(calendarMode==='months'){calendarYear=Math.max(1900,Math.min(9999,calendarYear+delta));}
+    else{const next=calendarYear*12+calendarMonth-1+delta;if(next<1900*12||next>9999*12+11)return;calendarYear=Math.floor(next/12);calendarMonth=next%12+1;}
+    renderCalendar();
+  }
+  $('calendar-prev').addEventListener('click',()=>moveCalendar(-1));$('calendar-next').addEventListener('click',()=>moveCalendar(1));
+  $('calendar-year').addEventListener('click',()=>setCalendarMode(calendarMode==='years'?'days':'years'));
+  $('calendar-month').addEventListener('click',()=>setCalendarMode(calendarMode==='months'?'days':'months'));
+  $('calendar-today').addEventListener('click',()=>chooseDate(today()));
+  $('entry-date-open').addEventListener('click',()=>{const value=validDate($('date').value)?$('date').value:today();[calendarYear,calendarMonth]=value.split('-').map(Number);calendarMode='days';renderCalendar();openModal('date-modal',true,$('entry-date-open'));});
+  function openEntry(e){editingId=e?e.id:null;$('entry-form').reset();$('form-title').textContent=e?'编辑记录':'记一笔';$('save-btn').textContent=e?'保存修改':'保存记账';$('delete-btn').hidden=!e;$('form-error').hidden=true;updateType(e?e.type:'expense',e?.category);$('amount').value=e?Number(e.amount).toFixed(2):'';$('date').value=e?e.date:(selectedMonth===nowMonth()?today():selectedMonth+'-01');$('note').value=e?.note||'';syncEntryDate();openModal('entry-modal');}
   $('add-entry').addEventListener('click',()=>openEntry());document.querySelectorAll('[data-type]').forEach(b=>b.addEventListener('click',()=>updateType(b.dataset.type)));
   $('entry-form').addEventListener('submit',e=>{e.preventDefault();const value=$('amount').value.trim().replace(',','.');const cents=asCents(value);if(!/^\d+(?:\.\d{0,2})?$|^\.\d{1,2}$/.test(value)||!Number.isFinite(cents)||cents<1||cents>MAX_CENTS||!validDate($('date').value)){$('form-error').textContent='请输入有效金额（最多两位小数）和日期';$('form-error').hidden=false;return;}const old=entries.find(x=>x.id===editingId);if(editingId&&!old){showToast('该记录已不存在');closeModal('entry-modal');return;}
     const record={id:editingId||id(),type:formType,amount:cents/100,category:$('category').value,date:$('date').value,note:$('note').value.trim(),createdAt:old?.createdAt||new Date().toISOString()};

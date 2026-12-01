@@ -16,6 +16,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18"/></symbol>
  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+ <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
  <symbol id="i-up-right" viewBox="0 0 24 24"><path d="M5 19 19 5M9 5h10v10"/></symbol>
  <symbol id="i-down-left" viewBox="0 0 24 24"><path d="M19 5 5 19M5 9v10h10"/></symbol>
  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 8V6a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V7m19 6h-5a2 2 0 0 0 0 4h5"/></symbol>
@@ -61,7 +64,7 @@
    <button class="filter" data-filter="expense" type="button" aria-pressed="false"><svg class="icon expense"><use href="#i-up-right"/></svg>支出</button>
    <button class="filter" data-filter="income" type="button" aria-pressed="false"><svg class="icon income"><use href="#i-down-left"/></svg>收入</button>
   </div>
-  <label class="category-filter"><svg class="icon"><use href="#i-tag"/></svg><select id="category-filter" aria-label="按分类筛选"><option value="all">分类</option></select><svg class="icon small"><use href="#i-down"/></svg></label>
+  <button type="button" class="category-filter" id="filter-category-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="category-modal" aria-label="按分类筛选"><svg class="icon"><use href="#i-tag"/></svg><span id="filter-category-label">分类</span><svg class="icon small"><use href="#i-down"/></svg></button><select id="category-filter" hidden aria-hidden="true" tabindex="-1"><option value="all">分类</option></select>
  </section>
  <section class="records panel" aria-labelledby="records-heading">
   <header class="records-header"><h2 id="records-heading"><svg class="icon"><use href="#i-list"/></svg>最近记录</h2><div class="record-tools"><button class="icon-btn" id="search-toggle" type="button" aria-label="搜索记录" aria-expanded="false"><svg class="icon"><use href="#i-search"/></svg></button><button class="icon-btn" id="backup-open" type="button" aria-label="导入和导出" title="导入和导出"><svg class="icon"><use href="#i-more"/></svg></button></div></header>
@@ -76,8 +79,8 @@
   <form id="entry-form">
    <div class="type-picker" role="group" aria-label="账目类型"><button type="button" class="type-option selected" data-type="expense" aria-pressed="true">支出</button><button type="button" class="type-option" data-type="income" aria-pressed="false">收入</button></div>
    <label class="field amount-field" for="amount">金额（元）<div class="amount-input"><span>¥</span><input id="amount" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" maxlength="15" required></div></label>
-   <label class="field" for="category">分类<select id="category" required></select></label>
-   <label class="field" for="date">日期<input id="date" type="date" required min="1900-01-01" max="9999-12-31"></label>
+   <div class="field"><label id="entry-category-heading" for="entry-category-open">分类</label><button type="button" class="picker-field" id="entry-category-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="category-modal" aria-labelledby="entry-category-heading entry-category-label"><span class="picker-field-icon" id="entry-category-icon"><svg class="icon"><use href="#i-tag"/></svg></span><span class="picker-field-value" id="entry-category-label">餐饮</span><svg class="icon small picker-chevron"><use href="#i-down"/></svg></button><select id="category" hidden tabindex="-1" aria-hidden="true"></select></div>
+   <div class="field"><label id="entry-date-heading" for="entry-date-open">日期</label><button type="button" class="picker-field" id="entry-date-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="date-modal" aria-labelledby="entry-date-heading entry-date-label"><span class="picker-field-icon date-icon"><svg class="icon"><use href="#i-calendar"/></svg></span><span class="picker-field-value" id="entry-date-label"></span><svg class="icon small picker-chevron"><use href="#i-down"/></svg></button><input id="date" type="hidden"></div>
    <label class="field" for="note">备注<input id="note" maxlength="100" placeholder="添加备注（选填）" autocomplete="off"></label>
    <div id="form-error" class="form-error" role="alert" hidden></div>
    <button type="submit" class="primary save-button" id="save-btn">保存记账</button>
@@ -95,6 +98,21 @@
    <button class="theme-choice" type="button" data-theme-choice="snow" aria-pressed="false"><span class="theme-preview snow-preview"><img src="assets/snow-tea.webp" alt=""><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="theme-choice-name">雪中品茶</span><span class="theme-swatches" aria-hidden="true"><i style="background:#537ab0"></i><i style="background:#b3d8ee"></i><i style="background:#fff3bf"></i></span></button>
    <button class="theme-choice" type="button" data-theme-choice="christmas" aria-pressed="false"><span class="theme-preview christmas-preview"><img src="assets/christmas.webp" alt=""><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="theme-choice-name">圣诞快乐</span><span class="theme-swatches" aria-hidden="true"><i style="background:#347362"></i><i style="background:#db6962"></i><i style="background:#ffe7a2"></i></span></button>
   </div>
+ </section>
+</div>
+<div id="category-modal" class="overlay picker-overlay" hidden>
+ <section class="sheet picker-sheet category-sheet" role="dialog" aria-modal="true" aria-labelledby="category-title" tabindex="-1">
+  <div class="sheet-handle"></div><header class="sheet-header"><h2 id="category-title">选择分类</h2><button class="icon-btn" type="button" data-close="category-modal" aria-label="关闭分类选择"><svg class="icon"><use href="#i-close"/></svg></button></header>
+  <div id="category-options" class="category-grid" role="group" aria-label="分类选项"></div>
+ </section>
+</div>
+<div id="date-modal" class="overlay picker-overlay" hidden>
+ <section class="sheet picker-sheet date-sheet" role="dialog" aria-modal="true" aria-labelledby="date-title" tabindex="-1">
+  <div class="sheet-handle"></div><header class="sheet-header"><h2 id="date-title">选择日期</h2><button class="icon-btn" type="button" data-close="date-modal" aria-label="关闭日期选择"><svg class="icon"><use href="#i-close"/></svg></button></header>
+  <div class="calendar-nav"><button class="calendar-arrow" id="calendar-prev" type="button" aria-label="上一个月"><svg class="icon"><use href="#i-chevron-left"/></svg></button><div class="calendar-period"><button class="calendar-jump" id="calendar-year" type="button" aria-label="选择年份" aria-expanded="false"></button><button class="calendar-jump" id="calendar-month" type="button" aria-label="选择月份" aria-expanded="false"></button></div><button class="calendar-arrow" id="calendar-next" type="button" aria-label="下一个月"><svg class="icon"><use href="#i-chevron-right"/></svg></button></div>
+  <div id="calendar-jump-panel" class="calendar-jump-panel" hidden></div>
+  <div id="calendar-days"><div class="calendar-weekdays" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div id="calendar-grid" class="calendar-grid" role="group" aria-label="日期选项"></div></div>
+  <div class="calendar-footer"><button type="button" class="calendar-today" id="calendar-today"><svg class="icon"><use href="#i-calendar"/></svg>今天</button><span id="calendar-current" class="calendar-current"></span></div>
  </section>
 </div>
 <div id="toast" class="toast" role="status" hidden></div>
