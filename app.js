@@ -351,6 +351,77 @@
       event.preventDefault();shiftChartWindow(event.key==='ArrowLeft'?-1:1);
     };
   }
+  function renderExpenseRanking(){
+    const [year,month]=selectedMonth.split('-').map(Number);
+    const totals=new Map();
+    for(const entry of entries){
+      if(entry.type!=='expense'||!entry.date.startsWith(selectedMonth))continue;
+      totals.set(entry.category,(totals.get(entry.category)||0)+asCents(entry.amount));
+    }
+    const ranked=[...totals.entries()]
+      .map(([category,cents])=>({category,cents}))
+      .filter(item=>item.cents>0)
+      .sort((a,b)=>b.cents-a.cents||a.category.localeCompare(b.category,'zh-CN'))
+      .slice(0,5);
+
+    const title=$('expense-ranking-title');
+    title.textContent=selectedMonth===nowMonth()?'本月支出排行榜':`${month}月支出排行榜`;
+    $('expense-ranking-period').textContent=`${year}年${pad(month)}月`;
+    const list=$('expense-ranking-list');
+    list.replaceChildren();
+    if(!ranked.length){
+      const empty=document.createElement('div');
+      empty.className='ranking-empty';
+      empty.textContent='本月暂无支出记录';
+      list.append(empty);
+      return;
+    }
+
+    const max=ranked[0].cents;
+    const rankColors=[
+      'var(--chart-line)',
+      'color-mix(in srgb,var(--chart-line) 76%,#e6b24c)',
+      'color-mix(in srgb,var(--chart-line) 66%,#64a69b)',
+      'color-mix(in srgb,var(--chart-line) 62%,#d77d8c)',
+      'color-mix(in srgb,var(--chart-line) 58%,#8e82b8)'
+    ];
+    const fragment=document.createDocumentFragment();
+    ranked.forEach((item,index)=>{
+      const row=document.createElement('article');
+      row.className='ranking-row';
+      const meta=document.createElement('div');
+      meta.className='ranking-meta';
+      const left=document.createElement('div');
+      left.className='ranking-category';
+      const rank=document.createElement('span');
+      rank.className='ranking-index';
+      rank.textContent=String(index+1).padStart(2,'0');
+      const name=document.createElement('span');
+      name.className='ranking-name';
+      name.textContent=item.category;
+      left.append(rank,name);
+      const amount=document.createElement('strong');
+      amount.className='ranking-amount';
+      amount.textContent=money(item.cents);
+      meta.append(left,amount);
+      const track=document.createElement('div');
+      track.className='ranking-track';
+      track.setAttribute('role','progressbar');
+      track.setAttribute('aria-label',`${item.category}支出占本月最高分类金额的比例`);
+      track.setAttribute('aria-valuemin','0');
+      track.setAttribute('aria-valuemax','100');
+      const percent=Math.max(0,Math.min(100,item.cents/max*100));
+      track.setAttribute('aria-valuenow',String(Math.round(percent)));
+      const fill=document.createElement('span');
+      fill.className='ranking-fill';
+      fill.style.width=`${percent}%`;
+      fill.style.setProperty('--rank-color',rankColors[index]);
+      track.append(fill);
+      row.append(meta,track);
+      fragment.append(row);
+    });
+    list.append(fragment);
+  }
   function showChartPoint(date,value){$('chart-point-detail').dataset.selectedDate=date;$('chart-point-detail').textContent=`${shortDate(date)} · 支出 ${money(value)}`;renderExpenseChart();}
   function renderStats(){
     if(!$('stats-page'))return;
@@ -368,6 +439,7 @@
       balanceNode.classList.toggle('negative',balance<0);
     }
     renderExpenseChart();
+    renderExpenseRanking();
   }
   let activePage='ledger';
   function setPage(page,scroll=true){
