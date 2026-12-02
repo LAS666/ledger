@@ -351,6 +351,9 @@
       event.preventDefault();shiftChartWindow(event.key==='ArrowLeft'?-1:1);
     };
   }
+  function rankingMoney(cents){
+    return money(cents).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1');
+  }
   function renderExpenseRanking(){
     const [year,month]=selectedMonth.split('-').map(Number);
     const totals=new Map();
@@ -358,6 +361,7 @@
       if(entry.type!=='expense'||!entry.date.startsWith(selectedMonth))continue;
       totals.set(entry.category,(totals.get(entry.category)||0)+asCents(entry.amount));
     }
+    const totalExpense=[...totals.values()].reduce((sum,cents)=>sum+cents,0);
     const ranked=[...totals.entries()]
       .map(([category,cents])=>({category,cents}))
       .filter(item=>item.cents>0)
@@ -369,6 +373,9 @@
     $('expense-ranking-period').textContent=`${year}年${pad(month)}月`;
     const list=$('expense-ranking-list');
     list.replaceChildren();
+    list.dataset.count=String(ranked.length);
+    list.style.gridTemplateColumns=ranked.length?`repeat(${ranked.length},minmax(0,1fr))`:'';
+    list.style.maxWidth=ranked.length?`${ranked.length*20}%`:'';
     if(!ranked.length){
       const empty=document.createElement('div');
       empty.className='ranking-empty';
@@ -377,7 +384,6 @@
       return;
     }
 
-    const max=ranked[0].cents;
     const rankColors=[
       'var(--chart-line)',
       'color-mix(in srgb,var(--chart-line) 76%,#e6b24c)',
@@ -387,38 +393,33 @@
     ];
     const fragment=document.createDocumentFragment();
     ranked.forEach((item,index)=>{
-      const row=document.createElement('article');
-      row.className='ranking-row';
-      const meta=document.createElement('div');
-      meta.className='ranking-meta';
-      const left=document.createElement('div');
-      left.className='ranking-category';
-      const rank=document.createElement('span');
-      rank.className='ranking-index';
-      rank.textContent=String(index+1).padStart(2,'0');
+      const percent=totalExpense>0?item.cents/totalExpense*100:0;
+      const percentText=percent>0&&percent<1?'<1%':`${Math.round(percent)}%`;
+      const iconName=categoryIcon(item.category,false);
+      const card=document.createElement('article');
+      card.className='ranking-item';
+      card.style.setProperty('--rank-color',rankColors[index]);
+      card.setAttribute('aria-label',`第${index+1}名，${item.category}，本月支出${money(item.cents)}，占本月总支出${percentText}`);
+
+      const percentBadge=document.createElement('span');
+      percentBadge.className='ranking-percent';
+      percentBadge.textContent=percentText;
+
+      const icon=document.createElement('span');
+      icon.className=`ranking-icon ${iconName}`;
+      icon.append(makeIcon(iconName));
+
       const name=document.createElement('span');
       name.className='ranking-name';
       name.textContent=item.category;
-      left.append(rank,name);
+
       const amount=document.createElement('strong');
       amount.className='ranking-amount';
-      amount.textContent=money(item.cents);
-      meta.append(left,amount);
-      const track=document.createElement('div');
-      track.className='ranking-track';
-      track.setAttribute('role','progressbar');
-      track.setAttribute('aria-label',`${item.category}支出占本月最高分类金额的比例`);
-      track.setAttribute('aria-valuemin','0');
-      track.setAttribute('aria-valuemax','100');
-      const percent=Math.max(0,Math.min(100,item.cents/max*100));
-      track.setAttribute('aria-valuenow',String(Math.round(percent)));
-      const fill=document.createElement('span');
-      fill.className='ranking-fill';
-      fill.style.width=`${percent}%`;
-      fill.style.setProperty('--rank-color',rankColors[index]);
-      track.append(fill);
-      row.append(meta,track);
-      fragment.append(row);
+      amount.textContent=rankingMoney(item.cents);
+      amount.title=money(item.cents);
+
+      card.append(percentBadge,icon,name,amount);
+      fragment.append(card);
     });
     list.append(fragment);
   }
