@@ -398,3 +398,29 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
   #stats-page .chart-heading h2{font-size:18px;}
   #stats-page .chart-total strong{font-size:15px;}
 }
+
+
+/* V9.7: match the ledger summary header layout inside each period row.
+   Keep the Today/Week/Year marker at left; show icon + label above each amount. */
+#stats-page .period-value{gap:5px;padding:3px 4px;}
+#stats-page .period-value-label{display:flex;align-items:center;justify-content:center;gap:5px;min-height:26px;min-width:0;white-space:nowrap;}
+#stats-page .period-value-label>span:last-child{font-size:clamp(10px,2.8vw,13px);line-height:1.15;font-weight:700;color:var(--ink);}
+#stats-page .period-value-label .stat-icon{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;flex:none;}
+#stats-page .period-value-label .stat-icon .icon{width:16px;height:16px;display:block;}
+#stats-page .period-value>strong{font-size:clamp(10px,3.05vw,13px);line-height:1.25;font-weight:850;letter-spacing:-.035em;}
+@media(min-width:580px){
+  #stats-page .period-value-label{gap:7px;min-height:30px;}
+  #stats-page .period-value-label .stat-icon{width:29px;height:29px;}
+  #stats-page .period-value-label .stat-icon .icon{width:18px;height:18px;}
+  #stats-page .period-value-label>span:last-child{font-size:13px;}
+  #stats-page .period-value>strong{font-size:15px;}
+}
+@media(max-width:350px){
+  #stats-page .period-card{grid-template-columns:40px repeat(3,minmax(0,1fr));gap:0;padding:9px 4px;}
+  #stats-page .period-value{padding-inline:1px;gap:4px;}
+  #stats-page .period-value-label{gap:3px;min-height:22px;}
+  #stats-page .period-value-label .stat-icon{width:20px;height:20px;}
+  #stats-page .period-value-label .stat-icon .icon{width:13px;height:13px;}
+  #stats-page .period-value-label>span:last-child{font-size:9px;}
+  #stats-page .period-value>strong{font-size:clamp(8px,2.7vw,10px);letter-spacing:-.05em;}
+}

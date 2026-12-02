@@ -86,3 +86,9 @@
 - 移除统计页重复的“收支概览 / 按时间查看你的收支变化”介绍区，保留顶部统一的“收支统计”主标题。
 - 调整统计页周期概览、图表标题、金额和坐标标签字号，使其更接近账本页字体层级，同时保留窄屏适配。
 - 本次不修改账目数据结构、主题、图表算法和统计逻辑。
+
+
+## V9.7 update
+- Statistics period rows retain the Today/Week/Year identity on the left.
+- Expense, income, and balance columns now match the ledger monthly summary: themed icon + label above the amount.
+- Existing record storage keys, calculation logic, chart, themes, import/export format, and all other pages remain unchanged.
