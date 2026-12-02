@@ -85,26 +85,24 @@
    <div><h2 id="stats-heading">收支概览</h2><p>按时间查看你的收支变化</p></div>
    <span class="stats-heading-badge"><svg class="icon"><use href="#i-pie"/></svg></span>
   </header>
-  <section class="period-list" aria-label="今天、本周、本月和本年收支">
+  <section class="period-list" aria-label="今天、本周和本年收支概览">
    <article class="period-card period-today-card">
-    <span class="period-icon period-today"><svg class="icon"><use href="#i-today"/></svg></span>
-    <div class="period-main"><strong>今天</strong><span id="stat-today-range" class="period-range"></span></div>
-    <div class="period-values"><div><span>收入</span><strong class="income" id="stat-today-income">¥0.00</strong></div><div><span>支出</span><strong class="expense" id="stat-today-expense">¥0.00</strong></div></div>
+    <div class="period-identity"><span class="period-icon period-today"><svg class="icon"><use href="#i-today"/></svg></span><strong>今天</strong></div>
+    <div class="period-value"><span>支出</span><strong class="expense" id="stat-today-expense">¥0.00</strong></div>
+    <div class="period-value"><span>收入</span><strong class="income" id="stat-today-income">¥0.00</strong></div>
+    <div class="period-value"><span>结余</span><strong class="balance" id="stat-today-balance">¥0.00</strong></div>
    </article>
    <article class="period-card period-week-card">
-    <span class="period-icon period-week"><svg class="icon"><use href="#i-week"/></svg></span>
-    <div class="period-main"><strong>本周</strong><span id="stat-week-range" class="period-range"></span></div>
-    <div class="period-values"><div><span>收入</span><strong class="income" id="stat-week-income">¥0.00</strong></div><div><span>支出</span><strong class="expense" id="stat-week-expense">¥0.00</strong></div></div>
-   </article>
-   <article class="period-card period-month-card">
-    <span class="period-icon period-month"><svg class="icon"><use href="#i-calendar"/></svg></span>
-    <div class="period-main"><strong>本月</strong><span id="stat-month-range" class="period-range"></span></div>
-    <div class="period-values"><div><span>收入</span><strong class="income" id="stat-month-income">¥0.00</strong></div><div><span>支出</span><strong class="expense" id="stat-month-expense">¥0.00</strong></div></div>
+    <div class="period-identity"><span class="period-icon period-week"><svg class="icon"><use href="#i-week"/></svg></span><strong>本周</strong></div>
+    <div class="period-value"><span>支出</span><strong class="expense" id="stat-week-expense">¥0.00</strong></div>
+    <div class="period-value"><span>收入</span><strong class="income" id="stat-week-income">¥0.00</strong></div>
+    <div class="period-value"><span>结余</span><strong class="balance" id="stat-week-balance">¥0.00</strong></div>
    </article>
    <article class="period-card period-year-card">
-    <span class="period-icon period-year"><svg class="icon"><use href="#i-year"/></svg></span>
-    <div class="period-main"><strong>本年</strong><span id="stat-year-range" class="period-range"></span></div>
-    <div class="period-values"><div><span>收入</span><strong class="income" id="stat-year-income">¥0.00</strong></div><div><span>支出</span><strong class="expense" id="stat-year-expense">¥0.00</strong></div></div>
+    <div class="period-identity"><span class="period-icon period-year"><svg class="icon"><use href="#i-year"/></svg></span><strong>本年</strong></div>
+    <div class="period-value"><span>支出</span><strong class="expense" id="stat-year-expense">¥0.00</strong></div>
+    <div class="period-value"><span>收入</span><strong class="income" id="stat-year-income">¥0.00</strong></div>
+    <div class="period-value"><span>结余</span><strong class="balance" id="stat-year-balance">¥0.00</strong></div>
    </article>
   </section>
   <section class="chart-card panel" aria-labelledby="expense-chart-title">

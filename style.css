@@ -347,3 +347,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
   .period-card{padding:11px 7px 10px;gap:6px;}
   .period-values strong{font-size:clamp(9px,2.65vw,11px);letter-spacing:-.035em;}
 }
+
+
+/* V9.4: three period rows, each matching the ledger summary's expense/income/balance layout. */
+#stats-page .period-list{display:flex;flex-direction:column;gap:8px;}
+#stats-page .period-card{display:grid;grid-template-columns:48px repeat(3,minmax(0,1fr));align-items:stretch;gap:0;min-width:0;padding:10px 8px;border-radius:18px;background:var(--panel);border:1px solid var(--panel-border);box-shadow:var(--shadow);}
+#stats-page .period-identity{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;}
+#stats-page .period-identity>strong{font-size:11px;line-height:1.2;font-weight:900;color:var(--ink);white-space:nowrap;}
+#stats-page .period-icon{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;align-self:center;justify-self:center;padding:0;line-height:0;}
+#stats-page .period-icon .icon{width:19px;height:19px;display:block;margin:0;flex:none;}
+#stats-page .period-value{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:2px 3px;border-left:1px solid var(--line);text-align:center;}
+#stats-page .period-value>span{font-size:10px;line-height:1.15;color:var(--muted);white-space:nowrap;}
+#stats-page .period-value>strong{display:block;max-width:100%;font-size:clamp(9px,2.75vw,12px);line-height:1.2;font-weight:900;letter-spacing:-.045em;white-space:nowrap;font-variant-numeric:tabular-nums;}
+#stats-page .period-value>strong.balance{color:var(--ink);}
+#stats-page .period-value>strong.balance.negative{color:var(--coral);}
+@media(min-width:580px){#stats-page .period-card{grid-template-columns:58px repeat(3,minmax(0,1fr));padding:12px 12px;}#stats-page .period-icon{width:36px;height:36px;}#stats-page .period-icon .icon{width:22px;height:22px;}#stats-page .period-identity>strong{font-size:13px;}#stats-page .period-value>span{font-size:11px;}#stats-page .period-value>strong{font-size:14px;}}
+@media(max-width:350px){#stats-page .period-card{grid-template-columns:42px repeat(3,minmax(0,1fr));padding:9px 5px;}#stats-page .period-icon{width:27px;height:27px;}#stats-page .period-icon .icon{width:17px;height:17px;}#stats-page .period-identity>strong{font-size:10px;}#stats-page .period-value{padding-inline:1px;}#stats-page .period-value>span{font-size:9px;}#stats-page .period-value>strong{font-size:clamp(8px,2.6vw,10px);letter-spacing:-.055em;}}

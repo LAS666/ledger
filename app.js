@@ -305,15 +305,16 @@
     if(!$('stats-page'))return;
     const now=today(),todayTotals=periodTotals(now,now),current=dateObject(now),monday=new Date(current);monday.setDate(current.getDate()-((current.getDay()+6)%7));
     const sunday=new Date(monday);sunday.setDate(monday.getDate()+6);
-    const year=current.getFullYear(),month=current.getMonth()+1,monthStart=`${year}-${pad(month)}-01`,monthEnd=`${year}-${pad(month)}-${pad(new Date(year,month,0).getDate())}`;
-    const yearTotals=periodTotals(`${year}-01-01`,`${year}-12-31`),weekTotals=periodTotals(isoDate(monday),isoDate(sunday)),monthTotals=periodTotals(monthStart,monthEnd);
-    $('stat-today-range').textContent=`${year}年${shortDate(now)}`;
-    $('stat-week-range').textContent=`${shortDate(isoDate(monday))} — ${shortDate(isoDate(sunday))}`;
-    $('stat-month-range').textContent=`${year}年${month}月`;
-    $('stat-year-range').textContent=`${year}年`;
-    for(const [prefix,totals] of [['today',todayTotals],['week',weekTotals],['month',monthTotals],['year',yearTotals]]){
+    const year=current.getFullYear();
+    const yearTotals=periodTotals(`${year}-01-01`,`${year}-12-31`);
+    const weekTotals=periodTotals(isoDate(monday),isoDate(sunday));
+    for(const [prefix,totals] of [['today',todayTotals],['week',weekTotals],['year',yearTotals]]){
+      const balance=totals.income-totals.expense;
       $(`stat-${prefix}-income`).textContent=money(totals.income);
       $(`stat-${prefix}-expense`).textContent=money(totals.expense);
+      const balanceNode=$(`stat-${prefix}-balance`);
+      balanceNode.textContent=money(balance);
+      balanceNode.classList.toggle('negative',balance<0);
     }
     renderExpenseChart();
   }
