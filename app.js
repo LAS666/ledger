@@ -140,12 +140,18 @@
     if(yuan>=1000)return `${(yuan/1000).toFixed(1).replace(/\.0$/,'')}千`;
     return yuan.toFixed(2).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1');
   }
-  // Shape-preserving cubic Bezier curve (PCHIP): smooth through every point
-  // while avoiding overshoot around sharp peaks and zero-spend days.
+  // Shape-preserving cubic Bezier curve (PCHIP). Two-point segments use a
+  // gentle cubic ease instead of a straight line. Three or more points use
+  // monotone tangents, so sharp spending changes stay smooth without overshoot.
   function smoothChartPath(points){
     if(!points || !points.length)return '';
     if(points.length===1)return `M ${points[0][0]} ${points[0][1]}`;
-    if(points.length===2)return `M ${points[0][0]} ${points[0][1]} L ${points[1][0]} ${points[1][1]}`;
+    if(points.length===2){
+      const a=points[0],b=points[1],dx=b[0]-a[0];
+      if(dx<=0)return `M ${a[0]} ${a[1]} L ${b[0]} ${b[1]}`;
+      const reach=dx*0.38;
+      return `M ${a[0]} ${a[1]} C ${(a[0]+reach).toFixed(2)} ${a[1].toFixed(2)} ${(b[0]-reach).toFixed(2)} ${b[1].toFixed(2)} ${b[0].toFixed(2)} ${b[1].toFixed(2)}`;
+    }
 
     const n=points.length;
     const h=[],delta=[],tangent=new Array(n).fill(0);
@@ -155,7 +161,6 @@
       delta[i]=(points[i+1][1]-points[i][1])/h[i];
     }
 
-    // Endpoint tangents use a one-sided estimate, limited to preserve shape.
     const endpoint=(h0,h1,d0,d1)=>{
       let m=((2*h0+h1)*d0-h0*d1)/(h0+h1);
       if(Math.sign(m)!==Math.sign(d0))m=0;
@@ -165,7 +170,6 @@
     tangent[0]=endpoint(h[0],h[1],delta[0],delta[1]);
     tangent[n-1]=endpoint(h[n-2],h[n-3],delta[n-2],delta[n-3]);
 
-    // Weighted harmonic mean gives a gentle tangent at interior points.
     for(let i=1;i<n-1;i++){
       const before=delta[i-1],after=delta[i];
       if(before===0||after===0||Math.sign(before)!==Math.sign(after)){
@@ -176,7 +180,7 @@
       }
     }
 
-    // Fritsch-Carlson limiter prevents the curve from creating false peaks.
+    // Fritsch-Carlson limiter keeps each segment between its two data values.
     for(let i=0;i<n-1;i++){
       if(delta[i]===0){tangent[i]=0;tangent[i+1]=0;continue;}
       const alpha=tangent[i]/delta[i],beta=tangent[i+1]/delta[i];
@@ -197,6 +201,44 @@
     }
     return d;
   }
+
+  // When one day's spend is far larger than the others, a linear Y axis
+  // compresses small days against the baseline. Switch to log1p only for
+  // wide ranges; labels and tooltips continue to show the exact yuan values.
+  function chartUsesCompressedScale(values){
+    const positive=values.filter(v=>v>0).map(v=>v/100).sort((a,b)=>a-b);
+    if(positive.length<2)return false;
+    const min=positive[0],max=positive[positive.length-1];
+    return max>=100 && max/min>=12;
+  }
+  function chartScaleValue(cents,compressed){
+    const yuan=Math.max(0,cents)/100;
+    return compressed?Math.log1p(yuan):yuan;
+  }
+  function chartAxisTicks(maxCents,compressed){
+    if(!compressed)return Array.from({length:5},(_,i)=>maxCents*i/4);
+    const maxYuan=maxCents/100,candidates=[0];
+    for(let power=1;power<=maxYuan;power*=10){
+      for(const factor of [1,2,5]){
+        const value=factor*power;
+        if(value<maxYuan)candidates.push(Math.round(value*100));
+      }
+    }
+    candidates.push(maxCents);
+    const unique=[...new Set(candidates)].sort((a,b)=>a-b);
+    const top=chartScaleValue(maxCents,true),selected=[0];
+    for(const fraction of [.25,.5,.75]){
+      const target=top*fraction;
+      let best=unique[0],distance=Infinity;
+      for(const value of unique){
+        const next=Math.abs(chartScaleValue(value,true)-target);
+        if(next<distance){best=value;distance=next;}
+      }
+      if(!selected.includes(best))selected.push(best);
+    }
+    if(!selected.includes(maxCents))selected.push(maxCents);
+    return selected.sort((a,b)=>a-b);
+  }
   function renderExpenseChart(){
     const [year,month]=selectedMonth.split('-').map(Number),daysInMonth=new Date(year,month,0).getDate();
     const range=ensureChartWindow(year,month,daysInMonth);
@@ -211,25 +253,29 @@
     const monthTotal=entries.reduce((sum,e)=>sum+(e.type==='expense'&&e.date.startsWith(selectedMonth)?asCents(e.amount):0),0);
     $('chart-month-caption').textContent=`${year}年${month}月 · ${pad(month)}-${pad(range.startDay)} — ${pad(month)}-${pad(range.endDay)}`;
     $('chart-month-expense').textContent=money(monthTotal);
-    const svg=$('expense-chart');svg.replaceChildren();svg.setAttribute('tabindex','0');svg.setAttribute('role','group');svg.setAttribute('aria-label',`${year}年${month}月${range.startDay}日至${range.endDay}日每日支出折线图，可左右滑动切换日期范围`);
+    const svg=$('expense-chart');svg.replaceChildren();svg.setAttribute('tabindex','0');svg.setAttribute('role','group');
     const W=360,H=230,L=48,R=352,T=42,B=182,plotW=R-L,plotH=B-T;
     const actualValues=daily.filter(d=>d.cents!==null).map(d=>d.cents);
     const max=niceChartMax(Math.max(0,...actualValues));
+    const compressedScale=chartUsesCompressedScale(actualValues);
+    const scaleTop=chartScaleValue(max,compressedScale)||1;
+    svg.setAttribute('aria-label',`${year}年${month}月${range.startDay}日至${range.endDay}日每日支出平滑曲线图${compressedScale?'，金额跨度较大，纵轴使用自适应压缩刻度':''}，可左右滑动切换日期范围`);
     const line=getComputedStyle(document.documentElement).getPropertyValue('--chart-line').trim()||'#d95c43';
     const fill=getComputedStyle(document.documentElement).getPropertyValue('--chart-fill').trim()||'#f7b28c';
     const grid=getComputedStyle(document.documentElement).getPropertyValue('--chart-grid').trim()||'#ead8c7';
     const muted=getComputedStyle(document.documentElement).getPropertyValue('--muted').trim()||'#947462';
     const x=i=>L+(range.count<=1?plotW/2:(i/(range.count-1))*plotW);
-    const y=v=>B-(v/max)*plotH;
+    const y=v=>B-(chartScaleValue(v,compressedScale)/scaleTop)*plotH;
     const defs=appendSvg(svg,'defs');
     const gradient=appendSvg(defs,'linearGradient',{id:'expense-area-gradient',x1:'0',x2:'0',y1:'0',y2:'1'});
     appendSvg(gradient,'stop',{offset:'0%','stop-color':fill,'stop-opacity':'.52'});
     appendSvg(gradient,'stop',{offset:'100%','stop-color':fill,'stop-opacity':'.035'});
-    for(let tick=0;tick<=4;tick++){
-      const val=max*tick/4,yy=y(val);
-      appendSvg(svg,'line',{x1:L,y1:yy,x2:R,y2:yy,stroke:grid,'stroke-width':1,'stroke-dasharray':tick===0?'0':'3 5'});
+    const axisTicks=chartAxisTicks(max,compressedScale);
+    axisTicks.forEach((val,index)=>{
+      const yy=y(val);
+      appendSvg(svg,'line',{x1:L,y1:yy,x2:R,y2:yy,stroke:grid,'stroke-width':1,'stroke-dasharray':index===0?'0':'3 5'});
       appendSvg(svg,'text',{x:L-9,y:yy+4,'text-anchor':'end',fill:muted,'font-size':10,'font-family':'inherit'},compactAxisMoney(val));
-    }
+    });
     // Split at dates with no data, so future/empty slots stay blank instead of
     // being misrepresented as zero-spend points or connected by a false line.
     const segments=[];let segment=[];
