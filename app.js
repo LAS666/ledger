@@ -35,7 +35,7 @@
   const money = cents => (cents < 0 ? '−' : '')+'¥'+(Math.abs(cents)/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
   const MAX_CENTS = 99999999999;
   let entries = [], readError = false, selectedMonth = nowMonth(), filter = 'all', editingId = null, formType = 'expense', opened = null, toastTimer;
-  let chartWindowMonth = '', chartWindowStart = 1, chartPointerStart = null, suppressChartClickUntil = 0;
+  let chartWindowMonth = '', chartWindowStart = 1, chartPointerStart = null, chartTouchStart = null, lastChartPointerEnd = 0, suppressChartClickUntil = 0;
   const modalStack = [];
   let categoryTarget = null, calendarYear = 2026, calendarMonth = 1, calendarMode = 'days', yearPage = 2020;
   const validDate = s => { if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false; const [y,m,d]=s.split('-').map(Number); if(y<1900||m<1||m>12||d<1)return false; return d<=new Date(y,m,0).getDate(); };
@@ -104,17 +104,24 @@
     return step*base*100;
   }
   function compactAxisMoney(cents){const yuan=cents/100;if(yuan===0)return '0';if(yuan>=10000)return (yuan/10000).toFixed(yuan>=100000?0:1)+'万';return yuan>=1000?(yuan/1000).toFixed(yuan>=10000?0:1)+'千':String(Math.round(yuan));}
+  function latestAvailableDay(year,month,daysInMonth){
+    const monthKey=`${String(year).padStart(4,'0')}-${pad(month)}`;
+    const currentMonth=nowMonth();
+    if(monthKey===currentMonth)return Math.min(daysInMonth,Number(today().slice(8,10)));
+    return monthKey<currentMonth?daysInMonth:0;
+  }
   function ensureChartWindow(year,month,daysInMonth){
+    const latestDay=latestAvailableDay(year,month,daysInMonth);
     if(chartWindowMonth!==selectedMonth){
       chartWindowMonth=selectedMonth;
-      const latestDay=selectedMonth===nowMonth()?Math.min(daysInMonth,Number(today().slice(8,10))):daysInMonth;
       chartWindowStart=Math.max(1,latestDay-6);
     }
-    const latestDay=selectedMonth===nowMonth()?Math.min(daysInMonth,Number(today().slice(8,10))):daysInMonth;
     const maxStart=Math.max(1,latestDay-6);
     chartWindowStart=Math.max(1,Math.min(chartWindowStart,maxStart));
-    const startDay=chartWindowStart,endDay=Math.min(latestDay,startDay+6);
-    return {startDay,endDay,count:Math.max(0,endDay-startDay+1),maxStart,latestDay};
+    // Always reserve a seven-day window. Days after the latest available date
+    // remain visible on the x-axis but are rendered as empty slots, not zeroes.
+    const startDay=chartWindowStart,endDay=Math.min(daysInMonth,startDay+6);
+    return {startDay,endDay,count:endDay-startDay+1,maxStart,latestDay};
   }
   function shiftChartWindow(direction){
     const [year,month]=selectedMonth.split('-').map(Number),daysInMonth=new Date(year,month,0).getDate();
@@ -148,18 +155,21 @@
   function renderExpenseChart(){
     const [year,month]=selectedMonth.split('-').map(Number),daysInMonth=new Date(year,month,0).getDate();
     const range=ensureChartWindow(year,month,daysInMonth);
-    const daily=[];
+    const todayKey=today(),daily=[];
     for(let day=range.startDay;day<=range.endDay;day++){
       const date=`${String(year).padStart(4,'0')}-${pad(month)}-${pad(day)}`;
-      const cents=entries.reduce((sum,e)=>sum+(e.type==='expense'&&e.date===date?asCents(e.amount):0),0);
+      const hasEntry=entries.some(e=>e.date===date);
+      const hasData=date<=todayKey||hasEntry;
+      const cents=hasData?entries.reduce((sum,e)=>sum+(e.type==='expense'&&e.date===date?asCents(e.amount):0),0):null;
       daily.push({date,day,cents});
     }
     const monthTotal=entries.reduce((sum,e)=>sum+(e.type==='expense'&&e.date.startsWith(selectedMonth)?asCents(e.amount):0),0);
-    $('chart-month-caption').textContent=range.count?`${year}年${month}月 · ${pad(month)}-${pad(range.startDay)} — ${pad(month)}-${pad(range.endDay)}`:`${year}年${month}月 · 暂无日期数据`;
+    $('chart-month-caption').textContent=`${year}年${month}月 · ${pad(month)}-${pad(range.startDay)} — ${pad(month)}-${pad(range.endDay)}`;
     $('chart-month-expense').textContent=money(monthTotal);
     const svg=$('expense-chart');svg.replaceChildren();svg.setAttribute('tabindex','0');svg.setAttribute('role','group');svg.setAttribute('aria-label',`${year}年${month}月${range.startDay}日至${range.endDay}日每日支出折线图，可左右滑动切换日期范围`);
     const W=360,H=230,L=48,R=352,T=42,B=182,plotW=R-L,plotH=B-T;
-    const max=niceChartMax(Math.max(0,...daily.map(d=>d.cents)));
+    const actualValues=daily.filter(d=>d.cents!==null).map(d=>d.cents);
+    const max=niceChartMax(Math.max(0,...actualValues));
     const line=getComputedStyle(document.documentElement).getPropertyValue('--chart-line').trim()||'#d95c43';
     const fill=getComputedStyle(document.documentElement).getPropertyValue('--chart-fill').trim()||'#f7b28c';
     const grid=getComputedStyle(document.documentElement).getPropertyValue('--chart-grid').trim()||'#ead8c7';
@@ -175,35 +185,48 @@
       appendSvg(svg,'line',{x1:L,y1:yy,x2:R,y2:yy,stroke:grid,'stroke-width':1,'stroke-dasharray':tick===0?'0':'3 5'});
       appendSvg(svg,'text',{x:L-9,y:yy+4,'text-anchor':'end',fill:muted,'font-size':10,'font-family':'inherit'},compactAxisMoney(val));
     }
-    if(!daily.length){
-      appendSvg(svg,'text',{x:W/2,y:112,'text-anchor':'middle',fill:muted,'font-size':13,'font-family':'inherit'},'本月暂无支出记录');
-      return;
-    }
-    const points=daily.map((d,i)=>[x(i),y(d.cents)]);
-    const linePath=smoothChartPath(points);
-    const areaPath=`${linePath} L ${points[points.length-1][0]} ${B} L ${points[0][0]} ${B} Z`;
-    appendSvg(svg,'path',{d:areaPath,fill:'url(#expense-area-gradient)'});
-    appendSvg(svg,'path',{d:linePath,fill:'none',stroke:line,'stroke-width':3.2,'stroke-linecap':'round','stroke-linejoin':'round'});
+    // Split at dates with no data, so future/empty slots stay blank instead of
+    // being misrepresented as zero-spend points or connected by a false line.
+    const segments=[];let segment=[];
+    daily.forEach((d,i)=>{
+      if(d.cents===null){if(segment.length)segments.push(segment);segment=[];return;}
+      segment.push({d,i,point:[x(i),y(d.cents)]});
+    });
+    if(segment.length)segments.push(segment);
+    segments.forEach(items=>{
+      const points=items.map(item=>item.point),linePath=smoothChartPath(points);
+      if(points.length>1){
+        const areaPath=`${linePath} L ${points[points.length-1][0]} ${B} L ${points[0][0]} ${B} Z`;
+        appendSvg(svg,'path',{d:areaPath,fill:'url(#expense-area-gradient)'});
+        appendSvg(svg,'path',{d:linePath,fill:'none',stroke:line,'stroke-width':3.2,'stroke-linecap':'round','stroke-linejoin':'round'});
+      }
+    });
     const selectedDate=$('chart-point-detail').dataset.selectedDate||'';
     daily.forEach((d,i)=>{
-      const [px,py]=points[i],active=d.date===selectedDate,label=chartPointLabel(d.cents);
-      if(active)appendSvg(svg,'line',{x1:px,y1:T,x2:px,y2:B,stroke:line,'stroke-width':1.2,'stroke-dasharray':'3 4',opacity:'.48'});
-      const labelWidth=Math.max(22,Math.min(48,label.length*5.8+12)),labelX=Math.max(L-2,Math.min(R-labelWidth+2,px-labelWidth/2)),labelY=Math.max(3,py-27);
-      appendSvg(svg,'rect',{x:labelX,y:labelY,width:labelWidth,height:18,rx:9,fill:fill,opacity:'.62'});
-      appendSvg(svg,'text',{x:labelX+labelWidth/2,y:labelY+12.3,'text-anchor':'middle',fill:line,'font-size':9.5,'font-weight':800,'font-family':'inherit'},label);
-      appendSvg(svg,'circle',{cx:px,cy:py,r:active?6:4.2,fill:line,stroke:'#fffaf2','stroke-width':active?2.5:1.7,'data-point-index':i,'aria-label':`${d.date}支出${money(d.cents)}`});
+      const px=x(i);
+      if(d.cents!==null){
+        const py=y(d.cents),active=d.date===selectedDate,label=chartPointLabel(d.cents);
+        if(active)appendSvg(svg,'line',{x1:px,y1:T,x2:px,y2:B,stroke:line,'stroke-width':1.2,'stroke-dasharray':'3 4',opacity:'.48'});
+        const labelWidth=Math.max(22,Math.min(48,label.length*5.8+12)),labelX=Math.max(L-2,Math.min(R-labelWidth+2,px-labelWidth/2)),labelY=Math.max(3,py-27);
+        appendSvg(svg,'rect',{x:labelX,y:labelY,width:labelWidth,height:18,rx:9,fill:fill,opacity:'.62'});
+        appendSvg(svg,'text',{x:labelX+labelWidth/2,y:labelY+12.3,'text-anchor':'middle',fill:line,'font-size':9.5,'font-weight':800,'font-family':'inherit'},label);
+        appendSvg(svg,'circle',{cx:px,cy:py,r:active?6:4.2,fill:line,stroke:'#fffaf2','stroke-width':active?2.5:1.7,'data-point-index':i,'aria-label':`${d.date}支出${money(d.cents)}`});
+      }
+      // Keep all seven dates visible, including future days with no data yet.
       appendSvg(svg,'text',{x:px,y:B+23,'text-anchor':'middle',fill:muted,'font-size':9.5,'font-family':'inherit'},`${pad(month)}-${pad(d.day)}`);
     });
-    if(selectedDate&&!daily.some(d=>d.date===selectedDate)){$('chart-point-detail').dataset.selectedDate='';$('chart-point-detail').textContent='';}
+    if(!actualValues.length)appendSvg(svg,'text',{x:W/2,y:112,'text-anchor':'middle',fill:muted,'font-size':12,'font-family':'inherit'},'暂无数据');
+    if(selectedDate&&!daily.some(d=>d.date===selectedDate&&d.cents!==null)){$('chart-point-detail').dataset.selectedDate='';$('chart-point-detail').textContent='';}
     svg.onclick=event=>{
       if(Date.now()<suppressChartClickUntil)return;
-      if(!range.count)return;
       const rect=svg.getBoundingClientRect();if(!rect.width||!rect.height)return;
       const px=(event.clientX-rect.left)/rect.width*W,py=(event.clientY-rect.top)/rect.height*H;
       if(px<L-3||px>R+3||py<T-5||py>B+8)return;
-      const index=range.count===1?0:Math.max(0,Math.min(range.count-1,Math.round((px-L)/plotW*(range.count-1))));
-      const item=daily[index];showChartPoint(item.date,item.cents);
+      const index=Math.max(0,Math.min(range.count-1,Math.round((px-L)/plotW*(range.count-1))));
+      const item=daily[index];if(item.cents===null){$('chart-point-detail').dataset.selectedDate='';$('chart-point-detail').textContent=`${shortDate(item.date)} · 暂无数据`;return;}
+      showChartPoint(item.date,item.cents);
     };
+    // Swipe left to view the previous week; swipe right to return toward the latest week.
     svg.onpointerdown=event=>{
       if(event.pointerType==='mouse'&&event.button!==0)return;
       chartPointerStart={x:event.clientX,y:event.clientY};
@@ -211,13 +234,25 @@
     };
     svg.onpointerup=event=>{
       if(!chartPointerStart)return;
-      const dx=event.clientX-chartPointerStart.x,dy=event.clientY-chartPointerStart.y;chartPointerStart=null;
-      if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.15){suppressChartClickUntil=Date.now()+400;shiftChartWindow(dx<0?1:-1);}
+      const dx=event.clientX-chartPointerStart.x,dy=event.clientY-chartPointerStart.y;chartPointerStart=null;lastChartPointerEnd=Date.now();
+      if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.15){suppressChartClickUntil=Date.now()+500;shiftChartWindow(dx<0?-1:1);}
     };
     svg.onpointercancel=()=>{chartPointerStart=null;};
+    // Touch fallback for older mobile browsers without Pointer Events.
+    svg.ontouchstart=event=>{
+      const touch=event.changedTouches&&event.changedTouches[0];
+      if(touch)chartTouchStart={x:touch.clientX,y:touch.clientY};
+    };
+    svg.ontouchend=event=>{
+      const touch=event.changedTouches&&event.changedTouches[0],start=chartTouchStart;chartTouchStart=null;
+      if(!touch||!start||Date.now()-lastChartPointerEnd<500)return;
+      const dx=touch.clientX-start.x,dy=touch.clientY-start.y;
+      if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.15){suppressChartClickUntil=Date.now()+500;shiftChartWindow(dx<0?-1:1);}
+    };
+    svg.ontouchcancel=()=>{chartTouchStart=null;};
     svg.onkeydown=event=>{
       if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
-      event.preventDefault();shiftChartWindow(event.key==='ArrowRight'?-1:1);
+      event.preventDefault();shiftChartWindow(event.key==='ArrowLeft'?-1:1);
     };
   }
   function showChartPoint(date,value){$('chart-point-detail').dataset.selectedDate=date;$('chart-point-detail').textContent=`${shortDate(date)} · 支出 ${money(value)}`;renderExpenseChart();}
@@ -225,11 +260,13 @@
     if(!$('stats-page'))return;
     const now=today(),todayTotals=periodTotals(now,now),current=dateObject(now),monday=new Date(current);monday.setDate(current.getDate()-((current.getDay()+6)%7));
     const sunday=new Date(monday);sunday.setDate(monday.getDate()+6);
-    const year=current.getFullYear(),yearTotals=periodTotals(`${year}-01-01`,`${year}-12-31`),weekTotals=periodTotals(isoDate(monday),isoDate(sunday));
+    const year=current.getFullYear(),month=current.getMonth()+1,monthStart=`${year}-${pad(month)}-01`,monthEnd=`${year}-${pad(month)}-${pad(new Date(year,month,0).getDate())}`;
+    const yearTotals=periodTotals(`${year}-01-01`,`${year}-12-31`),weekTotals=periodTotals(isoDate(monday),isoDate(sunday)),monthTotals=periodTotals(monthStart,monthEnd);
     $('stat-today-range').textContent=`${year}年${shortDate(now)}`;
     $('stat-week-range').textContent=`${shortDate(isoDate(monday))} — ${shortDate(isoDate(sunday))}`;
+    $('stat-month-range').textContent=`${year}年${month}月`;
     $('stat-year-range').textContent=`${year}年`;
-    for(const [prefix,totals] of [['today',todayTotals],['week',weekTotals],['year',yearTotals]]){
+    for(const [prefix,totals] of [['today',todayTotals],['week',weekTotals],['month',monthTotals],['year',yearTotals]]){
       $(`stat-${prefix}-income`).textContent=money(totals.income);
       $(`stat-${prefix}-expense`).textContent=money(totals.expense);
     }
@@ -237,7 +274,13 @@
   }
   let activePage='ledger';
   function setPage(page,scroll=true){
-    activePage=page==='stats'?'stats':'ledger';
+    const nextPage=page==='stats'?'stats':'ledger';
+    if(nextPage==='stats'&&activePage!=='stats'){
+      chartWindowMonth='';
+      chartPointerStart=null;chartTouchStart=null;
+      $('chart-point-detail').dataset.selectedDate='';$('chart-point-detail').textContent='';
+    }
+    activePage=nextPage;
     $('ledger-page').hidden=activePage!=='ledger';$('stats-page').hidden=activePage!=='stats';
     $('hero-title').textContent=activePage==='ledger'?'记账本':'收支统计';
     document.querySelectorAll('[data-page]').forEach(b=>{const active=b.dataset.page===activePage;b.classList.toggle('active',active);b.setAttribute('aria-current',String(active?'page':'false'));});
