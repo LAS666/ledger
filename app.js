@@ -140,14 +140,59 @@
     if(yuan>=1000)return `${(yuan/1000).toFixed(1).replace(/\.0$/,'')}千`;
     return yuan.toFixed(2).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1');
   }
+  // Shape-preserving cubic Bezier curve (PCHIP): smooth through every point
+  // while avoiding overshoot around sharp peaks and zero-spend days.
   function smoothChartPath(points){
-    if(!points.length)return '';
+    if(!points || !points.length)return '';
     if(points.length===1)return `M ${points[0][0]} ${points[0][1]}`;
+    if(points.length===2)return `M ${points[0][0]} ${points[0][1]} L ${points[1][0]} ${points[1][1]}`;
+
+    const n=points.length;
+    const h=[],delta=[],tangent=new Array(n).fill(0);
+    for(let i=0;i<n-1;i++){
+      h[i]=points[i+1][0]-points[i][0];
+      if(h[i] <= 0) return points.reduce((path,p,i)=>path+(i?` L ${p[0]} ${p[1]}`:`M ${p[0]} ${p[1]}`),'');
+      delta[i]=(points[i+1][1]-points[i][1])/h[i];
+    }
+
+    // Endpoint tangents use a one-sided estimate, limited to preserve shape.
+    const endpoint=(h0,h1,d0,d1)=>{
+      let m=((2*h0+h1)*d0-h0*d1)/(h0+h1);
+      if(Math.sign(m)!==Math.sign(d0))m=0;
+      else if(Math.sign(d0)!==Math.sign(d1)&&Math.abs(m)>Math.abs(3*d0))m=3*d0;
+      return m;
+    };
+    tangent[0]=endpoint(h[0],h[1],delta[0],delta[1]);
+    tangent[n-1]=endpoint(h[n-2],h[n-3],delta[n-2],delta[n-3]);
+
+    // Weighted harmonic mean gives a gentle tangent at interior points.
+    for(let i=1;i<n-1;i++){
+      const before=delta[i-1],after=delta[i];
+      if(before===0||after===0||Math.sign(before)!==Math.sign(after)){
+        tangent[i]=0;
+      }else{
+        const w1=2*h[i]+h[i-1],w2=h[i]+2*h[i-1];
+        tangent[i]=(w1+w2)/(w1/before+w2/after);
+      }
+    }
+
+    // Fritsch-Carlson limiter prevents the curve from creating false peaks.
+    for(let i=0;i<n-1;i++){
+      if(delta[i]===0){tangent[i]=0;tangent[i+1]=0;continue;}
+      const alpha=tangent[i]/delta[i],beta=tangent[i+1]/delta[i];
+      const magnitude=alpha*alpha+beta*beta;
+      if(magnitude>9){
+        const scale=3/Math.sqrt(magnitude);
+        tangent[i]=scale*alpha*delta[i];
+        tangent[i+1]=scale*beta*delta[i];
+      }
+    }
+
     let d=`M ${points[0][0]} ${points[0][1]}`;
-    for(let i=0;i<points.length-1;i++){
-      const prev=points[Math.max(0,i-1)],a=points[i],b=points[i+1],next=points[Math.min(points.length-1,i+2)];
-      const c1x=a[0]+(b[0]-prev[0])/6,c1y=a[1]+(b[1]-prev[1])/6;
-      const c2x=b[0]-(next[0]-a[0])/6,c2y=b[1]-(next[1]-a[1])/6;
+    for(let i=0;i<n-1;i++){
+      const a=points[i],b=points[i+1],step=h[i]/3;
+      const c1x=a[0]+step,c1y=a[1]+tangent[i]*step;
+      const c2x=b[0]-step,c2y=b[1]-tangent[i+1]*step;
       d+=` C ${c1x.toFixed(2)} ${c1y.toFixed(2)} ${c2x.toFixed(2)} ${c2y.toFixed(2)} ${b[0].toFixed(2)} ${b[1].toFixed(2)}`;
     }
     return d;
