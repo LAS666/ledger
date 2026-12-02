@@ -25,8 +25,13 @@
 
   const expenseCategories = ['餐饮','交通','日用品','购物','住房','医疗','娱乐','学习','通讯','人情','旅行','其他'];
   const incomeCategories = ['工资','奖金','兼职','理财','退款','红包','其他'];
-  const catIcons = {'餐饮':'food','交通':'bus','日用品':'cart','购物':'cart','住房':'home','医疗':'heart','娱乐':'star','学习':'star','旅行':'bus','工资':'bag','奖金':'bag','兼职':'bag','理财':'coins','退款':'wallet','红包':'bag'};
-  const catStyles = {food:'food',bus:'bus',cart:'cart',home:'home',heart:'heart',star:'star',bag:'bag',coins:'star',wallet:'bag',tag:'tag'};
+  const catIcons = {'餐饮':'cat-food','交通':'cat-transit','日用品':'cat-daily','购物':'cat-shopping','住房':'cat-housing','医疗':'cat-medical','娱乐':'cat-entertainment','学习':'cat-learning','通讯':'cat-communication','人情':'cat-social','旅行':'cat-travel','其他':'cat-other','工资':'cat-salary','奖金':'cat-bonus','兼职':'cat-parttime','理财':'cat-investment','退款':'cat-refund','红包':'cat-redpacket'};
+  const catStyles = {
+    'cat-food':'food','cat-transit':'transit','cat-daily':'daily','cat-shopping':'shopping','cat-housing':'housing','cat-medical':'medical',
+    'cat-entertainment':'entertainment','cat-learning':'learning','cat-communication':'communication','cat-social':'social','cat-travel':'travel','cat-other':'other',
+    'cat-salary':'salary','cat-bonus':'bonus','cat-parttime':'parttime','cat-investment':'investment','cat-refund':'refund','cat-redpacket':'redpacket',
+    bag:'bag',tag:'tag',grid:'tag'
+  };
   const pad = n => String(n).padStart(2,'0');
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
   const nowMonth = () => today().slice(0,7);

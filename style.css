@@ -424,3 +424,27 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
   #stats-page .period-value-label>span:last-child{font-size:9px;}
   #stats-page .period-value>strong{font-size:clamp(8px,2.7vw,10px);letter-spacing:-.05em;}
 }
+
+
+/* V10: individually illustrated category icons, based on the approved preview. */
+.cat-food{background:#fbe4d9;color:#c9634d}
+.cat-transit{background:#e5effb;color:#5c87bd}
+.cat-daily{background:#e8f1e5;color:#65946b}
+.cat-shopping{background:#f0e9f8;color:#9272b3}
+.cat-housing{background:#f8ebd8;color:#b7834d}
+.cat-medical{background:#f8e8ec;color:#c36b7c}
+.cat-entertainment{background:#eee9fa;color:#8a78b8}
+.cat-learning{background:#e8f0fa;color:#6389b4}
+.cat-communication{background:#e3f2f4;color:#4f91a1}
+.cat-social{background:#f8e8e0;color:#bd7a62}
+.cat-travel{background:#e6f1f1;color:#5b8e9b}
+.cat-other{background:#f0ece6;color:#8c8175}
+.cat-salary{background:#e6f1e7;color:#568e68}
+.cat-bonus{background:#f8efd9;color:#b78632}
+.cat-parttime{background:#e8f0f6;color:#6489a8}
+.cat-investment{background:#f6ebd4;color:#a77a38}
+.cat-refund{background:#e4f1ef;color:#528c89}
+.cat-redpacket{background:#f8e4e0;color:#c94f48}
+/* Fallback icons for custom user-created categories. */
+.cat-bag{background:#e1efd4;color:#538a48}
+.cat-tag{background:#f4e4d3;color:#a67855}

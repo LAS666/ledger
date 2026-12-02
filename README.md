@@ -92,3 +92,14 @@
 - Statistics period rows retain the Today/Week/Year identity on the left.
 - Expense, income, and balance columns now match the ledger monthly summary: themed icon + label above the amount.
 - Existing record storage keys, calculation logic, chart, themes, import/export format, and all other pages remain unchanged.
+
+
+## V10.0 分类图标重绘
+
+- 按已确认的分类图标方案重绘 18 款独立 SVG 图标，覆盖 19 个分类（收入、支出中的「其他」共用通用图标）。
+- 支出分类：餐饮、交通、日用品、购物、住房、医疗、娱乐、学习、通讯、人情、旅行、其他。
+- 收入分类：工资、奖金、兼职、理财、退款、红包、其他。
+- 娱乐使用游戏手柄、学习使用打开的书本、通讯使用手机与消息气泡、人情使用人物关系、旅行使用行李箱。工资、奖金、兼职、理财、退款和红包各自使用独立图标。
+- 图标以柔和填色和圆润线稿绘制，配色采用低饱和度分类色，适配七套主题。
+- 本次仅更改分类图标映射、SVG 图标定义、分类图标背景色及 Service Worker 缓存版本。未更改账目数据结构、LocalStorage 键、JSON 备份格式、记账逻辑、统计逻辑、页面布局和七套主题素材。
+- Service Worker 缓存版本更新为 `fortune-ledger-static-v10.0`。
