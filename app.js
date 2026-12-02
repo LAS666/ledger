@@ -274,7 +274,7 @@
     axisTicks.forEach((val,index)=>{
       const yy=y(val);
       appendSvg(svg,'line',{x1:L,y1:yy,x2:R,y2:yy,stroke:grid,'stroke-width':1,'stroke-dasharray':index===0?'0':'3 5'});
-      appendSvg(svg,'text',{x:L-9,y:yy+4,'text-anchor':'end',fill:muted,'font-size':10,'font-family':'inherit'},compactAxisMoney(val));
+      appendSvg(svg,'text',{x:L-9,y:yy+4,'text-anchor':'end',fill:muted,'font-size':10.5,'font-family':'inherit'},compactAxisMoney(val));
     });
     // Split at dates with no data, so future/empty slots stay blank instead of
     // being misrepresented as zero-spend points or connected by a false line.
@@ -300,11 +300,11 @@
         if(active)appendSvg(svg,'line',{x1:px,y1:T,x2:px,y2:B,stroke:line,'stroke-width':1.2,'stroke-dasharray':'3 4',opacity:'.48'});
         const labelWidth=Math.max(22,Math.min(48,label.length*5.8+12)),labelX=Math.max(L-2,Math.min(R-labelWidth+2,px-labelWidth/2)),labelY=Math.max(3,py-27);
         appendSvg(svg,'rect',{x:labelX,y:labelY,width:labelWidth,height:18,rx:9,fill:fill,opacity:'.62'});
-        appendSvg(svg,'text',{x:labelX+labelWidth/2,y:labelY+12.3,'text-anchor':'middle',fill:line,'font-size':9.5,'font-weight':800,'font-family':'inherit'},label);
+        appendSvg(svg,'text',{x:labelX+labelWidth/2,y:labelY+12.3,'text-anchor':'middle',fill:line,'font-size':10.5,'font-weight':800,'font-family':'inherit'},label);
         appendSvg(svg,'circle',{cx:px,cy:py,r:active?6:4.2,fill:line,stroke:'#fffaf2','stroke-width':active?2.5:1.7,'data-point-index':i,'aria-label':`${d.date}支出${money(d.cents)}`});
       }
       // Keep all seven dates visible, including future days with no data yet.
-      appendSvg(svg,'text',{x:px,y:B+23,'text-anchor':'middle',fill:muted,'font-size':9.5,'font-family':'inherit'},`${pad(month)}-${pad(d.day)}`);
+      appendSvg(svg,'text',{x:px,y:B+23,'text-anchor':'middle',fill:muted,'font-size':10.5,'font-family':'inherit'},`${pad(month)}-${pad(d.day)}`);
     });
     if(!actualValues.length)appendSvg(svg,'text',{x:W/2,y:112,'text-anchor':'middle',fill:muted,'font-size':12,'font-family':'inherit'},'暂无数据');
     if(selectedDate&&!daily.some(d=>d.date===selectedDate&&d.cents!==null)){$('chart-point-detail').dataset.selectedDate='';$('chart-point-detail').textContent='';}

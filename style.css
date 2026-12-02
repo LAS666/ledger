@@ -363,3 +363,38 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
 #stats-page .period-value>strong.balance.negative{color:var(--coral);}
 @media(min-width:580px){#stats-page .period-card{grid-template-columns:58px repeat(3,minmax(0,1fr));padding:12px 12px;}#stats-page .period-icon{width:36px;height:36px;}#stats-page .period-icon .icon{width:22px;height:22px;}#stats-page .period-identity>strong{font-size:13px;}#stats-page .period-value>span{font-size:11px;}#stats-page .period-value>strong{font-size:14px;}}
 @media(max-width:350px){#stats-page .period-card{grid-template-columns:42px repeat(3,minmax(0,1fr));padding:9px 5px;}#stats-page .period-icon{width:27px;height:27px;}#stats-page .period-icon .icon{width:17px;height:17px;}#stats-page .period-identity>strong{font-size:10px;}#stats-page .period-value{padding-inline:1px;}#stats-page .period-value>span{font-size:9px;}#stats-page .period-value>strong{font-size:clamp(8px,2.6vw,10px);letter-spacing:-.055em;}}
+
+
+/* V9.6: remove the duplicate stats intro and bring typography closer to the ledger page. */
+#stats-page{gap:12px;}
+#stats-page .period-card{padding:12px 9px;border-radius:20px;}
+#stats-page .period-identity{gap:4px;}
+#stats-page .period-identity>strong{font-size:14px;line-height:1.25;font-weight:850;letter-spacing:.01em;}
+#stats-page .period-icon{width:32px;height:32px;border-radius:11px;}
+#stats-page .period-icon .icon{width:20px;height:20px;}
+#stats-page .period-value{gap:4px;padding:3px 4px;}
+#stats-page .period-value>span{font-size:11px;line-height:1.2;font-weight:650;}
+#stats-page .period-value>strong{font-size:clamp(10px,3.15vw,13px);line-height:1.25;font-weight:850;letter-spacing:-.035em;}
+#stats-page .chart-heading h2{font-size:20px;line-height:1.25;font-weight:850;letter-spacing:.01em;}
+#stats-page .chart-heading p{font-size:12px;line-height:1.35;}
+#stats-page .chart-total span{font-size:11px;}
+#stats-page .chart-total strong{font-size:18px;line-height:1.25;}
+@media(min-width:580px){
+  #stats-page{gap:15px;}
+  #stats-page .period-card{padding:14px 12px;}
+  #stats-page .period-identity>strong{font-size:15px;}
+  #stats-page .period-value>span{font-size:12px;}
+  #stats-page .period-value>strong{font-size:15px;}
+  #stats-page .chart-heading h2{font-size:21px;}
+}
+@media(max-width:350px){
+  #stats-page .period-card{padding:10px 5px;}
+  #stats-page .period-identity>strong{font-size:12px;}
+  #stats-page .period-icon{width:29px;height:29px;}
+  #stats-page .period-icon .icon{width:18px;height:18px;}
+  #stats-page .period-value{padding-inline:2px;}
+  #stats-page .period-value>span{font-size:10px;}
+  #stats-page .period-value>strong{font-size:clamp(9px,3vw,10px);letter-spacing:-.045em;}
+  #stats-page .chart-heading h2{font-size:18px;}
+  #stats-page .chart-total strong{font-size:15px;}
+}
