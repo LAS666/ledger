@@ -43,9 +43,9 @@
  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21Zm0 0V21m4-14h8m-8 4h8"/></symbol>
  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 2 6-7"/><path d="M16 6h4v4"/></symbol>
  <symbol id="i-pie" viewBox="0 0 24 24"><path d="M11 3.2a8.8 8.8 0 1 0 9.8 9.8H11V3.2Z"/><path d="M14 3.3v6.7h6.7A8.8 8.8 0 0 0 14 3.3Z"/></symbol>
- <symbol id="i-today" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M8 2.5v4m8-4v4M3.5 9.5h17"/><path d="M8.5 14h7m-7 3.5h4"/></symbol>
- <symbol id="i-week" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M8 2.5v4m8-4v4M3.5 9.5h17"/><path d="M7.5 13.5h3m3 0h3m-9 4h3m3 0h3"/></symbol>
- <symbol id="i-year" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M8 2.5v4m8-4v4M3.5 9.5h17"/><circle cx="12" cy="15" r="3.5"/><path d="M10.4 13.5h3.2m-1.6 0v3m-1.4-3 1.4 1.4 1.4-1.4"/></symbol>
+ <symbol id="i-today" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="17" rx="3.2"/><path d="M8 2.5v4m8-4v4M3.5 9.5h17"/><path d="M12 18.1s-3.1-1.8-3.1-3.8a1.8 1.8 0 0 1 3.1-1.2 1.8 1.8 0 0 1 3.1 1.2c0 2-3.1 3.8-3.1 3.8Z"/></symbol>
+ <symbol id="i-week" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="17" rx="3.2"/><path d="M8 2.5v4m8-4v4M3.5 9.5h17"/><rect x="7" y="12.5" width="3" height="2.5" rx=".6"/><rect x="14" y="12.5" width="3" height="2.5" rx=".6"/><rect x="7" y="17" width="3" height="2.5" rx=".6"/><rect x="14" y="17" width="3" height="2.5" rx=".6"/></symbol>
+ <symbol id="i-year" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="17" rx="3.2"/><path d="M8 2.5v4m8-4v4M3.5 9.5h17"/><text x="12" y="18" text-anchor="middle" font-size="10" font-weight="800" stroke="none" fill="currentColor">¥</text></symbol>
  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 16v5h16v-5"/></symbol>
 </svg>
@@ -86,20 +86,20 @@
    <span class="stats-heading-badge"><svg class="icon"><use href="#i-pie"/></svg></span>
   </header>
   <section class="period-list" aria-label="每日、每周和每年收支">
-   <article class="period-card">
+   <article class="period-card period-today-card">
     <span class="period-icon period-today"><svg class="icon"><use href="#i-today"/></svg></span>
-    <div class="period-main"><strong>今天</strong><span id="stat-today-range"></span></div>
-    <div class="period-values"><div><span>总收入</span><strong class="income" id="stat-today-income">¥0.00</strong></div><div><span>总支出</span><strong class="expense" id="stat-today-expense">¥0.00</strong></div></div>
+    <div class="period-main"><strong>今天</strong><span id="stat-today-range" class="period-range"></span></div>
+    <div class="period-values"><div><span>收入</span><strong class="income" id="stat-today-income">¥0.00</strong></div><div><span>支出</span><strong class="expense" id="stat-today-expense">¥0.00</strong></div></div>
    </article>
-   <article class="period-card">
+   <article class="period-card period-week-card">
     <span class="period-icon period-week"><svg class="icon"><use href="#i-week"/></svg></span>
-    <div class="period-main"><strong>本周</strong><span id="stat-week-range"></span></div>
-    <div class="period-values"><div><span>总收入</span><strong class="income" id="stat-week-income">¥0.00</strong></div><div><span>总支出</span><strong class="expense" id="stat-week-expense">¥0.00</strong></div></div>
+    <div class="period-main"><strong>本周</strong><span id="stat-week-range" class="period-range"></span></div>
+    <div class="period-values"><div><span>收入</span><strong class="income" id="stat-week-income">¥0.00</strong></div><div><span>支出</span><strong class="expense" id="stat-week-expense">¥0.00</strong></div></div>
    </article>
-   <article class="period-card">
+   <article class="period-card period-year-card">
     <span class="period-icon period-year"><svg class="icon"><use href="#i-year"/></svg></span>
-    <div class="period-main"><strong>本年</strong><span id="stat-year-range"></span></div>
-    <div class="period-values"><div><span>总收入</span><strong class="income" id="stat-year-income">¥0.00</strong></div><div><span>总支出</span><strong class="expense" id="stat-year-expense">¥0.00</strong></div></div>
+    <div class="period-main"><strong>本年</strong><span id="stat-year-range" class="period-range"></span></div>
+    <div class="period-values"><div><span>收入</span><strong class="income" id="stat-year-income">¥0.00</strong></div><div><span>支出</span><strong class="expense" id="stat-year-expense">¥0.00</strong></div></div>
    </article>
   </section>
   <section class="chart-card panel" aria-labelledby="expense-chart-title">
@@ -107,8 +107,8 @@
     <div><h2 id="expense-chart-title">本月每日支出统计</h2><p id="chart-month-caption"></p></div>
     <div class="chart-total"><span>本月支出</span><strong id="chart-month-expense">¥0.00</strong></div>
    </header>
-   <div class="chart-meta"><span class="chart-legend"><i></i>每日支出</span><span id="chart-point-detail" aria-live="polite">点击折线上的日期查看明细</span></div>
-   <div class="chart-wrap"><svg id="expense-chart" viewBox="0 0 360 238" role="group" aria-label="本月每日支出折线图"></svg></div>
+   <span id="chart-point-detail" class="sr-only" aria-live="polite"></span>
+   <div class="chart-wrap"><svg id="expense-chart" viewBox="0 0 360 230" role="group" aria-label="本月每日支出折线图"></svg></div>
    <footer class="chart-footnote">按记账日期汇总 · 金额单位：元</footer>
   </section>
  </section>

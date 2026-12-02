@@ -35,6 +35,7 @@
   const money = cents => (cents < 0 ? '−' : '')+'¥'+(Math.abs(cents)/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
   const MAX_CENTS = 99999999999;
   let entries = [], readError = false, selectedMonth = nowMonth(), filter = 'all', editingId = null, formType = 'expense', opened = null, toastTimer;
+  let chartWindowMonth = '', chartWindowStart = 1, chartPointerStart = null, suppressChartClickUntil = 0;
   const modalStack = [];
   let categoryTarget = null, calendarYear = 2026, calendarMonth = 1, calendarMode = 'days', yearPage = 2020;
   const validDate = s => { if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false; const [y,m,d]=s.split('-').map(Number); if(y<1900||m<1||m>12||d<1)return false; return d<=new Date(y,m,0).getDate(); };
@@ -71,10 +72,11 @@
     $('month-expense').textContent=money(exp);$('month-income').textContent=money(inc);$('month-balance').textContent=money(inc-exp);$('month-balance').classList.toggle('expense',inc<exp);
     const query=$('search').value.trim().toLowerCase(),cat=$('category-filter').value;
     const shown=monthly.filter(e=>(filter==='all'||filter===e.type)&&(cat==='all'||cat===e.category)&&(!query||(e.category+' '+e.note).toLowerCase().includes(query))).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt)||b.id.localeCompare(a.id));
+    const recent=shown.slice(0,20);
     const list=$('entry-list');list.replaceChildren();
-    if(!shown.length){const empty=document.createElement('div');empty.className='empty';empty.append(makeIcon('list'));const label=document.createElement('span');label.textContent=monthly.length?'没有符合条件的记录':'本月还没有记账记录';empty.append(label);list.append(empty);renderStats();return;}
+    if(!recent.length){const empty=document.createElement('div');empty.className='empty';empty.append(makeIcon('list'));const label=document.createElement('span');label.textContent=monthly.length?'没有符合条件的记录':'本月还没有记账记录';empty.append(label);list.append(empty);renderStats();return;}
     const frag=document.createDocumentFragment();
-    for(const e of shown){
+    for(const e of recent){
       const row=document.createElement('button');row.type='button';row.className='entry';row.setAttribute('aria-label',`编辑${e.category}，${e.type==='income'?'收入':'支出'}${money(asCents(e.amount))}`);row.addEventListener('click',()=>openEntry(e));
       const icon=document.createElement('span'),name=catIcons[e.category]||(e.type==='income'?'bag':'tag');icon.className='entry-icon cat-'+(catStyles[name]||'tag');icon.append(makeIcon(name));
       const main=document.createElement('span');main.className='entry-main';const title=document.createElement('span');title.className='entry-title';title.textContent=e.category;const meta=document.createElement('span');meta.className='entry-meta';const [yy,mm,dd]=e.date.split('-');meta.textContent=`${Number(mm)}月${Number(dd)}日`+(e.note?' · '+e.note:'');main.append(title,meta);
@@ -102,52 +104,121 @@
     return step*base*100;
   }
   function compactAxisMoney(cents){const yuan=cents/100;if(yuan===0)return '0';if(yuan>=10000)return (yuan/10000).toFixed(yuan>=100000?0:1)+'万';return yuan>=1000?(yuan/1000).toFixed(yuan>=10000?0:1)+'千':String(Math.round(yuan));}
+  function ensureChartWindow(year,month,daysInMonth){
+    if(chartWindowMonth!==selectedMonth){
+      chartWindowMonth=selectedMonth;
+      const latestDay=selectedMonth===nowMonth()?Math.min(daysInMonth,Number(today().slice(8,10))):daysInMonth;
+      chartWindowStart=Math.max(1,latestDay-6);
+    }
+    const latestDay=selectedMonth===nowMonth()?Math.min(daysInMonth,Number(today().slice(8,10))):daysInMonth;
+    const maxStart=Math.max(1,latestDay-6);
+    chartWindowStart=Math.max(1,Math.min(chartWindowStart,maxStart));
+    const startDay=chartWindowStart,endDay=Math.min(latestDay,startDay+6);
+    return {startDay,endDay,count:Math.max(0,endDay-startDay+1),maxStart,latestDay};
+  }
+  function shiftChartWindow(direction){
+    const [year,month]=selectedMonth.split('-').map(Number),daysInMonth=new Date(year,month,0).getDate();
+    const range=ensureChartWindow(year,month,daysInMonth);
+    const next=Math.max(1,Math.min(range.maxStart,chartWindowStart+direction));
+    if(next===chartWindowStart)return;
+    chartWindowStart=next;
+    $('chart-point-detail').dataset.selectedDate='';
+    $('chart-point-detail').textContent='';
+    renderExpenseChart();
+  }
+  function chartPointLabel(cents){
+    const yuan=cents/100;
+    if(yuan>=100000)return `${Math.round(yuan/10000)}万`;
+    if(yuan>=10000)return `${(yuan/10000).toFixed(1).replace(/\.0$/,'')}万`;
+    if(yuan>=1000)return `${(yuan/1000).toFixed(1).replace(/\.0$/,'')}千`;
+    return yuan.toFixed(2).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1');
+  }
+  function smoothChartPath(points){
+    if(!points.length)return '';
+    if(points.length===1)return `M ${points[0][0]} ${points[0][1]}`;
+    let d=`M ${points[0][0]} ${points[0][1]}`;
+    for(let i=0;i<points.length-1;i++){
+      const prev=points[Math.max(0,i-1)],a=points[i],b=points[i+1],next=points[Math.min(points.length-1,i+2)];
+      const c1x=a[0]+(b[0]-prev[0])/6,c1y=a[1]+(b[1]-prev[1])/6;
+      const c2x=b[0]-(next[0]-a[0])/6,c2y=b[1]-(next[1]-a[1])/6;
+      d+=` C ${c1x.toFixed(2)} ${c1y.toFixed(2)} ${c2x.toFixed(2)} ${c2y.toFixed(2)} ${b[0].toFixed(2)} ${b[1].toFixed(2)}`;
+    }
+    return d;
+  }
   function renderExpenseChart(){
     const [year,month]=selectedMonth.split('-').map(Number),daysInMonth=new Date(year,month,0).getDate();
-    const daily=Array(daysInMonth).fill(0);
-    for(const e of entries){if(e.type!=='expense'||!e.date.startsWith(selectedMonth))continue;const day=Number(e.date.slice(8,10));if(day>=1&&day<=daysInMonth)daily[day-1]+=asCents(e.amount);}
-    const total=daily.reduce((a,b)=>a+b,0);
-    $('chart-month-caption').textContent=`${year}年${month}月 · 每日支出趋势`;
-    $('chart-month-expense').textContent=money(total);
-    const svg=$('expense-chart');svg.replaceChildren();svg.setAttribute('tabindex','0');svg.setAttribute('role','group');svg.setAttribute('aria-label',`${year}年${month}月每日支出折线图，点击图表区域查看对应日期金额`);
-    const W=360,H=238,L=48,R=350,T=22,B=184,plotW=R-L,plotH=B-T,max=niceChartMax(Math.max(...daily));
+    const range=ensureChartWindow(year,month,daysInMonth);
+    const daily=[];
+    for(let day=range.startDay;day<=range.endDay;day++){
+      const date=`${String(year).padStart(4,'0')}-${pad(month)}-${pad(day)}`;
+      const cents=entries.reduce((sum,e)=>sum+(e.type==='expense'&&e.date===date?asCents(e.amount):0),0);
+      daily.push({date,day,cents});
+    }
+    const monthTotal=entries.reduce((sum,e)=>sum+(e.type==='expense'&&e.date.startsWith(selectedMonth)?asCents(e.amount):0),0);
+    $('chart-month-caption').textContent=range.count?`${year}年${month}月 · ${pad(month)}-${pad(range.startDay)} — ${pad(month)}-${pad(range.endDay)}`:`${year}年${month}月 · 暂无日期数据`;
+    $('chart-month-expense').textContent=money(monthTotal);
+    const svg=$('expense-chart');svg.replaceChildren();svg.setAttribute('tabindex','0');svg.setAttribute('role','group');svg.setAttribute('aria-label',`${year}年${month}月${range.startDay}日至${range.endDay}日每日支出折线图，可左右滑动切换日期范围`);
+    const W=360,H=230,L=48,R=352,T=42,B=182,plotW=R-L,plotH=B-T;
+    const max=niceChartMax(Math.max(0,...daily.map(d=>d.cents)));
     const line=getComputedStyle(document.documentElement).getPropertyValue('--chart-line').trim()||'#d95c43';
     const fill=getComputedStyle(document.documentElement).getPropertyValue('--chart-fill').trim()||'#f7b28c';
     const grid=getComputedStyle(document.documentElement).getPropertyValue('--chart-grid').trim()||'#ead8c7';
     const muted=getComputedStyle(document.documentElement).getPropertyValue('--muted').trim()||'#947462';
-    const x=i=>L+(daysInMonth===1?0:(i/(daysInMonth-1))*plotW);
+    const x=i=>L+(range.count<=1?plotW/2:(i/(range.count-1))*plotW);
     const y=v=>B-(v/max)*plotH;
     const defs=appendSvg(svg,'defs');
     const gradient=appendSvg(defs,'linearGradient',{id:'expense-area-gradient',x1:'0',x2:'0',y1:'0',y2:'1'});
-    appendSvg(gradient,'stop',{offset:'0%','stop-color':fill,'stop-opacity':'.48'});
-    appendSvg(gradient,'stop',{offset:'100%','stop-color':fill,'stop-opacity':'.025'});
+    appendSvg(gradient,'stop',{offset:'0%','stop-color':fill,'stop-opacity':'.52'});
+    appendSvg(gradient,'stop',{offset:'100%','stop-color':fill,'stop-opacity':'.035'});
     for(let tick=0;tick<=4;tick++){
       const val=max*tick/4,yy=y(val);
       appendSvg(svg,'line',{x1:L,y1:yy,x2:R,y2:yy,stroke:grid,'stroke-width':1,'stroke-dasharray':tick===0?'0':'3 5'});
       appendSvg(svg,'text',{x:L-9,y:yy+4,'text-anchor':'end',fill:muted,'font-size':10,'font-family':'inherit'},compactAxisMoney(val));
     }
-    const points=daily.map((v,i)=>[x(i),y(v)]);
-    let linePath='';
-    points.forEach(([px,py],i)=>{linePath+=(i?' L ':'M ')+px.toFixed(2)+' '+py.toFixed(2);});
-    const areaPath=`${linePath} L ${R} ${B} L ${L} ${B} Z`;
-    appendSvg(svg,'path',{d:areaPath,fill:'url(#expense-area-gradient)'});
-    appendSvg(svg,'path',{d:linePath,fill:'none',stroke:line,'stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'});
-    const selectedXLabels=[1,5,10,15,20,25,daysInMonth].filter((v,i,a)=>a.indexOf(v)===i&&v<=daysInMonth);
-    for(const day of selectedXLabels){const xx=x(day-1);appendSvg(svg,'text',{x:xx,y:B+24,'text-anchor':'middle',fill:muted,'font-size':10,'font-family':'inherit'},String(day));}
-    appendSvg(svg,'text',{x:W-5,y:B+24,'text-anchor':'end',fill:muted,'font-size':9,'font-family':'inherit'},'日');
-    const selectedDate=$('chart-point-detail').dataset.selectedDate||'';
-    points.forEach(([px,py],i)=>{
-      const value=daily[i],date=String(year).padStart(4,'0')+'-'+pad(month)+'-'+pad(i+1),active=date===selectedDate;
-      if(active)appendSvg(svg,'line',{x1:px,y1:T,x2:px,y2:B,stroke:line,'stroke-width':1.2,'stroke-dasharray':'3 4',opacity:'.5'});
-      appendSvg(svg,'circle',{cx:px,cy:py,r:active?6:(value>0?4:2.3),fill:value>0||active?line:grid,stroke:active?'#fff':'none','stroke-width':active?2:0,opacity:value>0||active?1:.75,'pointer-events':'none'});
-    });
-    if(!selectedDate||!selectedDate.startsWith(selectedMonth)){
-      const maxValue=Math.max(...daily),maxIndex=daily.indexOf(maxValue);
-      $('chart-point-detail').dataset.selectedDate='';
-      $('chart-point-detail').textContent=total?`最高支出：${month}月${maxIndex+1}日 · ${money(maxValue)}`:'本月暂无支出记录';
+    if(!daily.length){
+      appendSvg(svg,'text',{x:W/2,y:112,'text-anchor':'middle',fill:muted,'font-size':13,'font-family':'inherit'},'本月暂无支出记录');
+      return;
     }
-    svg.onclick=event=>{const rect=svg.getBoundingClientRect();if(!rect.width||!rect.height)return;const px=(event.clientX-rect.left)/rect.width*W,py=(event.clientY-rect.top)/rect.height*H;if(px<L-3||px>R+3||py<T-5||py>B+8)return;const index=Math.max(0,Math.min(daysInMonth-1,Math.round((px-L)/plotW*(daysInMonth-1))));showChartPoint(`${String(year).padStart(4,'0')}-${pad(month)}-${pad(index+1)}`,daily[index]);};
-    svg.onkeydown=event=>{if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;event.preventDefault();const current=$('chart-point-detail').dataset.selectedDate;let day=current&&current.startsWith(selectedMonth)?Number(current.slice(8,10))-1:0;day=Math.max(0,Math.min(daysInMonth-1,day+(event.key==='ArrowRight'?1:-1)));showChartPoint(`${String(year).padStart(4,'0')}-${pad(month)}-${pad(day+1)}`,daily[day]);};
+    const points=daily.map((d,i)=>[x(i),y(d.cents)]);
+    const linePath=smoothChartPath(points);
+    const areaPath=`${linePath} L ${points[points.length-1][0]} ${B} L ${points[0][0]} ${B} Z`;
+    appendSvg(svg,'path',{d:areaPath,fill:'url(#expense-area-gradient)'});
+    appendSvg(svg,'path',{d:linePath,fill:'none',stroke:line,'stroke-width':3.2,'stroke-linecap':'round','stroke-linejoin':'round'});
+    const selectedDate=$('chart-point-detail').dataset.selectedDate||'';
+    daily.forEach((d,i)=>{
+      const [px,py]=points[i],active=d.date===selectedDate,label=chartPointLabel(d.cents);
+      if(active)appendSvg(svg,'line',{x1:px,y1:T,x2:px,y2:B,stroke:line,'stroke-width':1.2,'stroke-dasharray':'3 4',opacity:'.48'});
+      const labelWidth=Math.max(22,Math.min(48,label.length*5.8+12)),labelX=Math.max(L-2,Math.min(R-labelWidth+2,px-labelWidth/2)),labelY=Math.max(3,py-27);
+      appendSvg(svg,'rect',{x:labelX,y:labelY,width:labelWidth,height:18,rx:9,fill:fill,opacity:'.62'});
+      appendSvg(svg,'text',{x:labelX+labelWidth/2,y:labelY+12.3,'text-anchor':'middle',fill:line,'font-size':9.5,'font-weight':800,'font-family':'inherit'},label);
+      appendSvg(svg,'circle',{cx:px,cy:py,r:active?6:4.2,fill:line,stroke:'#fffaf2','stroke-width':active?2.5:1.7,'data-point-index':i,'aria-label':`${d.date}支出${money(d.cents)}`});
+      appendSvg(svg,'text',{x:px,y:B+23,'text-anchor':'middle',fill:muted,'font-size':9.5,'font-family':'inherit'},`${pad(month)}-${pad(d.day)}`);
+    });
+    if(selectedDate&&!daily.some(d=>d.date===selectedDate)){$('chart-point-detail').dataset.selectedDate='';$('chart-point-detail').textContent='';}
+    svg.onclick=event=>{
+      if(Date.now()<suppressChartClickUntil)return;
+      if(!range.count)return;
+      const rect=svg.getBoundingClientRect();if(!rect.width||!rect.height)return;
+      const px=(event.clientX-rect.left)/rect.width*W,py=(event.clientY-rect.top)/rect.height*H;
+      if(px<L-3||px>R+3||py<T-5||py>B+8)return;
+      const index=range.count===1?0:Math.max(0,Math.min(range.count-1,Math.round((px-L)/plotW*(range.count-1))));
+      const item=daily[index];showChartPoint(item.date,item.cents);
+    };
+    svg.onpointerdown=event=>{
+      if(event.pointerType==='mouse'&&event.button!==0)return;
+      chartPointerStart={x:event.clientX,y:event.clientY};
+      if(event.currentTarget.setPointerCapture){try{event.currentTarget.setPointerCapture(event.pointerId);}catch(_){}}
+    };
+    svg.onpointerup=event=>{
+      if(!chartPointerStart)return;
+      const dx=event.clientX-chartPointerStart.x,dy=event.clientY-chartPointerStart.y;chartPointerStart=null;
+      if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.15){suppressChartClickUntil=Date.now()+400;shiftChartWindow(dx<0?1:-1);}
+    };
+    svg.onpointercancel=()=>{chartPointerStart=null;};
+    svg.onkeydown=event=>{
+      if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+      event.preventDefault();shiftChartWindow(event.key==='ArrowRight'?-1:1);
+    };
   }
   function showChartPoint(date,value){$('chart-point-detail').dataset.selectedDate=date;$('chart-point-detail').textContent=`${shortDate(date)} · 支出 ${money(value)}`;renderExpenseChart();}
   function renderStats(){
