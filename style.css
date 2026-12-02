@@ -281,3 +281,61 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
 @media(min-width:580px){.bottom-nav{padding-left:80px;padding-right:80px;}.stats-page{gap:16px}.period-card{padding:16px 18px;grid-template-columns:48px minmax(130px,1fr) auto;}.period-values{min-width:155px}.period-values strong{font-size:17px}.chart-card{padding:20px 22px 15px;}}
 @media(max-width:380px){.bottom-nav{padding-left:16px;padding-right:16px}.period-card{grid-template-columns:40px minmax(64px,1fr) auto;gap:8px;padding:11px 10px}.period-icon{width:36px;height:36px}.period-icon .icon{width:21px;height:21px}.period-main strong{font-size:15px}.period-main span{font-size:10px}.period-values{min-width:100px}.period-values strong{font-size:13px}.period-values span{font-size:9px}.chart-heading h2{font-size:16px}.chart-total strong{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.page-view{animation:none}.bottom-nav-item{transition:none}}
+
+/* V9: compact horizontal period summaries and a swipeable 7-day expense chart. */
+.period-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;}
+.period-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-width:0;padding:12px 6px 10px;border-radius:19px;overflow:hidden;}
+.period-icon{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;align-self:center;justify-self:center;padding:0;line-height:0;}
+.period-icon .icon{width:21px;height:21px;display:block;margin:0;flex:none;overflow:visible;}
+.period-today{background:color-mix(in srgb,var(--coral) 14%,var(--surface));color:var(--coral);}
+.period-week{background:color-mix(in srgb,var(--green) 14%,var(--surface));color:var(--green);}
+.period-year{background:color-mix(in srgb,var(--theme-accent) 15%,var(--surface));color:var(--theme-accent);}
+.period-main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0;text-align:center;}
+.period-main strong{font-size:14px;font-weight:900;line-height:1.25;color:var(--ink);}
+.period-range{display:none!important;}
+.period-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;min-width:0;gap:0;align-items:stretch;}
+.period-values>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;padding:2px 1px;}
+.period-values>div+div{border-left:1px solid var(--line);}
+.period-values span{font-size:9px;line-height:1.15;color:var(--muted);}
+.period-values strong{display:block;max-width:100%;font-size:clamp(8px,2.45vw,10px);line-height:1.2;font-weight:900;letter-spacing:-.045em;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.chart-wrap{width:100%;margin-top:13px;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;}
+#expense-chart{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;}
+#expense-chart:active{cursor:grabbing;}
+#expense-chart circle{cursor:pointer;outline:none;transition:r .12s;}
+#expense-chart circle:focus{stroke:#fff;stroke-width:2.5;}
+.chart-footnote{border-top:1px solid var(--line);padding-top:9px;margin-top:4px;text-align:center;color:var(--muted);font-size:10px;}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;}
+@media(min-width:580px){.period-list{gap:12px}.period-card{padding:15px 10px 13px}.period-icon{width:39px;height:39px}.period-icon .icon{width:24px;height:24px}.period-main strong{font-size:16px}.period-values span{font-size:10px}.period-values strong{font-size:clamp(10px,1.8vw,13px)}.chart-wrap{margin-top:15px;}}
+@media(max-width:350px){.period-list{gap:5px}.period-card{padding:10px 3px 9px;gap:5px}.period-icon{width:31px;height:31px}.period-icon .icon{width:19px;height:19px}.period-main strong{font-size:13px}.period-values span{font-size:8px}.period-values strong{font-size:7.5px;letter-spacing:-.055em}.chart-wrap{margin-top:10px;}}
+:root{--period-year-color:#b68b2e;}
+:root[data-theme=snow]{--period-year-color:#668ab9;--chart-line:#668ab9;--chart-fill:#b9d5ed;--chart-grid:#d5e2f0;}
+:root[data-theme=christmas]{--period-year-color:#bd9440;--chart-line:#b84e50;--chart-fill:#e7b6a9;--chart-grid:#d6e5d8;}
+:root[data-theme=home]{--period-year-color:#82956a;}
+:root[data-theme=lucky]{--period-year-color:#82a936;}
+:root[data-theme=autumn]{--period-year-color:#b77a45;}
+:root[data-theme=hardwork]{--period-year-color:#c39731;}
+.period-year{background:color-mix(in srgb,var(--period-year-color) 15%,var(--surface));color:var(--period-year-color);}
+
+/* V9 refinement: show income and expense side by side in each period card. */
+#stats-page .period-card .period-values{
+  display:flex;
+  flex-direction:row;
+  align-items:stretch;
+  justify-content:stretch;
+  width:100%;
+  min-width:0;
+  gap:0;
+}
+#stats-page .period-card .period-values>div{
+  display:flex;
+  flex:1 1 50%;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  padding:2px 1px;
+  gap:2px;
+}
+#stats-page .period-card .period-values>div+div{
+  border-left:1px solid var(--line);
+}
