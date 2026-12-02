@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <title>记账本</title>
-<script>try { const t = localStorage.getItem('local-ledger-theme-v1'); if (['fortune','snow','christmas'].includes(t)) document.documentElement.dataset.theme=t; } catch (_) {}</script>
+<script>try { const t = localStorage.getItem('local-ledger-theme-v1'); if (['fortune','snow','christmas','home','lucky','autumn','hardwork'].includes(t)) document.documentElement.dataset.theme=t; } catch (_) {}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -40,6 +40,12 @@
  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+ <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21Zm0 0V21m4-14h8m-8 4h8"/></symbol>
+ <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 2 6-7"/><path d="M16 6h4v4"/></symbol>
+ <symbol id="i-pie" viewBox="0 0 24 24"><path d="M11 3.2a8.8 8.8 0 1 0 9.8 9.8H11V3.2Z"/><path d="M14 3.3v6.7h6.7A8.8 8.8 0 0 0 14 3.3Z"/></symbol>
+ <symbol id="i-today" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M8 2.5v4m8-4v4M3.5 9.5h17"/><path d="M8.5 14h7m-7 3.5h4"/></symbol>
+ <symbol id="i-week" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M8 2.5v4m8-4v4M3.5 9.5h17"/><path d="M7.5 13.5h3m3 0h3m-9 4h3m3 0h3"/></symbol>
+ <symbol id="i-year" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M8 2.5v4m8-4v4M3.5 9.5h17"/><circle cx="12" cy="15" r="3.5"/><path d="M10.4 13.5h3.2m-1.6 0v3m-1.4-3 1.4 1.4 1.4-1.4"/></symbol>
  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 16v5h16v-5"/></symbol>
 </svg>
@@ -48,10 +54,11 @@
   <div class="hero-art" role="img" aria-label="招财福袋和小狗"></div>
   <button type="button" class="theme-pill" id="theme-open" aria-label="切换主题" aria-haspopup="dialog"><svg class="icon"><use href="#i-palette"/></svg><span id="theme-name">招财进宝</span><svg class="icon small"><use href="#i-down"/></svg></button>
   <div class="hero-text">
-   <h1><span>记账本</span></h1>
+   <h1><span id="hero-title">记账本</span></h1>
    <button type="button" class="month-pill" id="month-open" aria-label="选择月份" aria-haspopup="dialog" aria-expanded="false" aria-controls="month-modal"><svg class="icon"><use href="#i-calendar"/></svg><span id="month-label"></span><svg class="icon small"><use href="#i-down"/></svg></button>
   </div>
  </header>
+ <section id="ledger-page" class="page-view">
  <section class="summary panel" aria-label="月度统计">
   <div class="stat"><div class="stat-label"><span class="stat-icon coral"><svg class="icon"><use href="#i-fork"/></svg></span><span id="expense-label">本月支出</span></div><strong id="month-expense" class="expense money">¥0.00</strong></div>
   <div class="stat"><div class="stat-label"><span class="stat-icon green"><svg class="icon"><use href="#i-wallet"/></svg></span><span id="income-label">本月收入</span></div><strong id="month-income" class="income money">¥0.00</strong></div>
@@ -72,7 +79,44 @@
   <div id="entry-list" class="entry-list" aria-live="polite"></div>
  </section>
  <div id="storage-error" role="alert" class="error-banner" hidden></div>
+ </section>
+ <section id="stats-page" class="page-view stats-page" hidden aria-labelledby="stats-heading">
+  <header class="stats-page-heading">
+   <div><h2 id="stats-heading">收支概览</h2><p>按时间查看你的收支变化</p></div>
+   <span class="stats-heading-badge"><svg class="icon"><use href="#i-pie"/></svg></span>
+  </header>
+  <section class="period-list" aria-label="每日、每周和每年收支">
+   <article class="period-card">
+    <span class="period-icon period-today"><svg class="icon"><use href="#i-today"/></svg></span>
+    <div class="period-main"><strong>今天</strong><span id="stat-today-range"></span></div>
+    <div class="period-values"><div><span>总收入</span><strong class="income" id="stat-today-income">¥0.00</strong></div><div><span>总支出</span><strong class="expense" id="stat-today-expense">¥0.00</strong></div></div>
+   </article>
+   <article class="period-card">
+    <span class="period-icon period-week"><svg class="icon"><use href="#i-week"/></svg></span>
+    <div class="period-main"><strong>本周</strong><span id="stat-week-range"></span></div>
+    <div class="period-values"><div><span>总收入</span><strong class="income" id="stat-week-income">¥0.00</strong></div><div><span>总支出</span><strong class="expense" id="stat-week-expense">¥0.00</strong></div></div>
+   </article>
+   <article class="period-card">
+    <span class="period-icon period-year"><svg class="icon"><use href="#i-year"/></svg></span>
+    <div class="period-main"><strong>本年</strong><span id="stat-year-range"></span></div>
+    <div class="period-values"><div><span>总收入</span><strong class="income" id="stat-year-income">¥0.00</strong></div><div><span>总支出</span><strong class="expense" id="stat-year-expense">¥0.00</strong></div></div>
+   </article>
+  </section>
+  <section class="chart-card panel" aria-labelledby="expense-chart-title">
+   <header class="chart-heading">
+    <div><h2 id="expense-chart-title">本月每日支出统计</h2><p id="chart-month-caption"></p></div>
+    <div class="chart-total"><span>本月支出</span><strong id="chart-month-expense">¥0.00</strong></div>
+   </header>
+   <div class="chart-meta"><span class="chart-legend"><i></i>每日支出</span><span id="chart-point-detail" aria-live="polite">点击折线上的日期查看明细</span></div>
+   <div class="chart-wrap"><svg id="expense-chart" viewBox="0 0 360 238" role="group" aria-label="本月每日支出折线图"></svg></div>
+   <footer class="chart-footnote">按记账日期汇总 · 金额单位：元</footer>
+  </section>
+ </section>
 </main>
+<nav class="bottom-nav" id="bottom-nav" aria-label="页面切换">
+ <button type="button" class="bottom-nav-item active" data-page="ledger" aria-current="page"><svg class="icon"><use href="#i-book"/></svg><span>账本</span></button>
+ <button type="button" class="bottom-nav-item" data-page="stats" aria-current="false"><svg class="icon"><use href="#i-pie"/></svg><span>统计</span></button>
+</nav>
 <div id="entry-modal" class="overlay" hidden>
  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="form-title" tabindex="-1">
   <div class="sheet-handle"></div><header class="sheet-header"><h2 id="form-title">记一笔</h2><button class="icon-btn" type="button" data-close="entry-modal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></header>
@@ -102,7 +146,27 @@
   <button type="button" class="primary save-button" id="month-apply">确定</button><button type="button" class="text-button" id="month-current">返回本月</button>
  </section>
 </div>
-<div id="backup-modal" class="overlay" hidden><section class="sheet small-sheet" role="dialog" aria-modal="true" aria-labelledby="backup-title" tabindex="-1"><div class="sheet-handle"></div><header class="sheet-header"><h2 id="backup-title">账目备份</h2><button class="icon-btn" type="button" data-close="backup-modal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></header><button class="menu-item" type="button" id="export-btn"><svg class="icon"><use href="#i-download"/></svg>导出 JSON</button><button class="menu-item" type="button" id="import-btn"><svg class="icon"><use href="#i-upload"/></svg>导入 JSON</button><input id="import-file" type="file" accept=".json,application/json" hidden></section></div>
+<div id="backup-modal" class="overlay" hidden>
+ <section class="sheet small-sheet" role="dialog" aria-modal="true" aria-labelledby="backup-title" tabindex="-1">
+  <div class="sheet-handle"></div><header class="sheet-header"><h2 id="backup-title">账目备份</h2><button class="icon-btn" type="button" data-close="backup-modal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></header>
+  <button class="menu-item" type="button" id="export-btn"><svg class="icon"><use href="#i-download"/></svg>导出 JSON</button>
+  <button class="menu-item" type="button" id="import-btn"><svg class="icon"><use href="#i-upload"/></svg>导入 JSON</button>
+ </section>
+</div>
+<div id="import-modal" class="overlay picker-overlay" hidden>
+ <section class="sheet small-sheet picker-sheet import-sheet" role="dialog" aria-modal="true" aria-labelledby="import-title" tabindex="-1">
+  <div class="sheet-handle"></div>
+  <header class="sheet-header"><h2 id="import-title">导入账目</h2><button class="icon-btn" type="button" data-close="import-modal" aria-label="关闭导入窗口"><svg class="icon"><use href="#i-close"/></svg></button></header>
+  <div class="import-intro"><span class="import-intro-icon"><svg class="icon"><use href="#i-upload"/></svg></span><div><strong>选择备份文件</strong><p>请选择之前从记账本导出的 JSON 文件。</p></div></div>
+  <button class="import-file-button" type="button" id="import-choose-file"><svg class="icon"><use href="#i-upload"/></svg><span>选择 JSON 文件</span></button>
+  <div class="import-file-card" id="import-file-card" hidden><span class="import-file-icon"><svg class="icon"><use href="#i-list"/></svg></span><div class="import-file-copy"><strong id="import-file-name"></strong><span id="import-file-count"></span></div><span class="import-file-check"><svg class="icon"><use href="#i-check"/></svg></span></div>
+  <div class="import-warning" id="import-warning">导入会替换当前浏览器中的全部账目。建议先导出当前账目作为备份。</div>
+  <div class="form-error" id="import-error" role="alert" hidden></div>
+  <button class="primary save-button import-confirm" type="button" id="import-confirm" disabled>确认导入</button>
+  <button class="text-button" type="button" id="import-cancel">取消</button>
+  <input id="import-file" type="file" accept=".json,application/json" hidden>
+ </section>
+</div>
 <div id="theme-modal" class="overlay" hidden>
  <section class="sheet theme-sheet" role="dialog" aria-modal="true" aria-labelledby="theme-title" tabindex="-1">
   <div class="sheet-handle"></div><header class="sheet-header"><h2 id="theme-title">选择主题</h2><button class="icon-btn" type="button" data-close="theme-modal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></header>
@@ -110,6 +174,10 @@
    <button class="theme-choice" type="button" data-theme-choice="fortune" aria-pressed="true"><span class="theme-preview fortune-preview"><img src="assets/fortune.webp" alt=""><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="theme-choice-name">招财进宝</span><span class="theme-swatches" aria-hidden="true"><i style="background:#ea664b"></i><i style="background:#ffd68b"></i><i style="background:#fff3e4"></i></span></button>
    <button class="theme-choice" type="button" data-theme-choice="snow" aria-pressed="false"><span class="theme-preview snow-preview"><img src="assets/snow-tea.webp" alt=""><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="theme-choice-name">雪中品茶</span><span class="theme-swatches" aria-hidden="true"><i style="background:#537ab0"></i><i style="background:#b3d8ee"></i><i style="background:#fff3bf"></i></span></button>
    <button class="theme-choice" type="button" data-theme-choice="christmas" aria-pressed="false"><span class="theme-preview christmas-preview"><img src="assets/christmas.webp" alt=""><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="theme-choice-name">圣诞快乐</span><span class="theme-swatches" aria-hidden="true"><i style="background:#347362"></i><i style="background:#db6962"></i><i style="background:#ffe7a2"></i></span></button>
+   <button class="theme-choice" type="button" data-theme-choice="home" aria-pressed="false"><span class="theme-preview home-preview"><img src="assets/home-daily.webp" alt=""><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="theme-choice-name">居家日常</span><span class="theme-swatches" aria-hidden="true"><i style="background:#78966e"></i><i style="background:#e8d8ad"></i><i style="background:#fff8e9"></i></span></button>
+   <button class="theme-choice" type="button" data-theme-choice="lucky" aria-pressed="false"><span class="theme-preview lucky-preview"><img src="assets/lucky.webp" alt=""><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="theme-choice-name">幸运满满</span><span class="theme-swatches" aria-hidden="true"><i style="background:#80ad31"></i><i style="background:#dff19b"></i><i style="background:#fffde7"></i></span></button>
+   <button class="theme-choice" type="button" data-theme-choice="autumn" aria-pressed="false"><span class="theme-preview autumn-preview"><img src="assets/autumn.webp" alt=""><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="theme-choice-name">秋意浓浓</span><span class="theme-swatches" aria-hidden="true"><i style="background:#b96e49"></i><i style="background:#e6b56d"></i><i style="background:#fff0d7"></i></span></button>
+   <button class="theme-choice" type="button" data-theme-choice="hardwork" aria-pressed="false"><span class="theme-preview hardwork-preview"><img src="assets/hardwork.webp" alt=""><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="theme-choice-name">辛勤劳作</span><span class="theme-swatches" aria-hidden="true"><i style="background:#d4a331"></i><i style="background:#f6e9a8"></i><i style="background:#fff9dc"></i></span></button>
   </div>
  </section>
 </div>

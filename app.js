@@ -6,7 +6,11 @@
   const THEMES = {
     fortune: {name:'招财进宝', color:'#ed6245', art:'招财福袋和小狗'},
     snow: {name:'雪中品茶', color:'#668ab9', art:'雪夜里窗边喝茶的小狗'},
-    christmas: {name:'圣诞快乐', color:'#294f55', art:'圣诞树和庆祝圣诞节的小狗'}
+    christmas: {name:'圣诞快乐', color:'#294f55', art:'圣诞树和庆祝圣诞节的小狗'},
+    home: {name:'居家日常', color:'#78966e', art:'坐在绿色摇椅上的小狗'},
+    lucky: {name:'幸运满满', color:'#80ad31', art:'四叶草上的两只小狗'},
+    autumn: {name:'秋意浓浓', color:'#b96e49', art:'秋日长椅上的两只小狗'},
+    hardwork: {name:'辛勤劳作', color:'#d4a331', art:'花丛里的蜜蜂装扮小狗'}
   };
   function applyTheme(key, save=false){
     if(!Object.prototype.hasOwnProperty.call(THEMES,key))key='fortune';
@@ -68,7 +72,7 @@
     const query=$('search').value.trim().toLowerCase(),cat=$('category-filter').value;
     const shown=monthly.filter(e=>(filter==='all'||filter===e.type)&&(cat==='all'||cat===e.category)&&(!query||(e.category+' '+e.note).toLowerCase().includes(query))).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt)||b.id.localeCompare(a.id));
     const list=$('entry-list');list.replaceChildren();
-    if(!shown.length){const empty=document.createElement('div');empty.className='empty';empty.append(makeIcon('list'));const label=document.createElement('span');label.textContent=monthly.length?'没有符合条件的记录':'本月还没有记账记录';empty.append(label);list.append(empty);return;}
+    if(!shown.length){const empty=document.createElement('div');empty.className='empty';empty.append(makeIcon('list'));const label=document.createElement('span');label.textContent=monthly.length?'没有符合条件的记录':'本月还没有记账记录';empty.append(label);list.append(empty);renderStats();return;}
     const frag=document.createDocumentFragment();
     for(const e of shown){
       const row=document.createElement('button');row.type='button';row.className='entry';row.setAttribute('aria-label',`编辑${e.category}，${e.type==='income'?'收入':'支出'}${money(asCents(e.amount))}`);row.addEventListener('click',()=>openEntry(e));
@@ -77,7 +81,100 @@
       const amt=document.createElement('span');amt.className='entry-amount '+e.type;amt.textContent=(e.type==='income'?'+ ':'− ')+money(asCents(e.amount));row.append(icon,main,amt);frag.append(row);
     }
     list.append(frag);
+    renderStats();
   }
+  function dateObject(value){const [y,m,d]=value.split('-').map(Number);return new Date(y,m-1,d);}
+  function isoDate(date){return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`;}
+  function shortDate(value){const [y,m,d]=value.split('-').map(Number);return `${m}月${d}日`;}
+  function periodTotals(start,end){
+    return entries.reduce((tot,e)=>{if(e.date>=start&&e.date<=end){const cents=asCents(e.amount);if(e.type==='income')tot.income+=cents;else tot.expense+=cents;}return tot;},{income:0,expense:0});
+  }
+  function appendSvg(parent,tag,attrs={},textContent=''){
+    const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [key,value] of Object.entries(attrs))el.setAttribute(key,String(value));
+    if(textContent!==undefined&&textContent!==null)el.textContent=textContent;
+    parent.append(el);return el;
+  }
+  function niceChartMax(maxCents){
+    if(maxCents<=0)return 10000;
+    const raw=maxCents/100,base=Math.pow(10,Math.floor(Math.log10(raw))),ratio=raw/base;
+    const step=ratio<=1?1:ratio<=2?2:ratio<=5?5:10;
+    return step*base*100;
+  }
+  function compactAxisMoney(cents){const yuan=cents/100;if(yuan===0)return '0';if(yuan>=10000)return (yuan/10000).toFixed(yuan>=100000?0:1)+'万';return yuan>=1000?(yuan/1000).toFixed(yuan>=10000?0:1)+'千':String(Math.round(yuan));}
+  function renderExpenseChart(){
+    const [year,month]=selectedMonth.split('-').map(Number),daysInMonth=new Date(year,month,0).getDate();
+    const daily=Array(daysInMonth).fill(0);
+    for(const e of entries){if(e.type!=='expense'||!e.date.startsWith(selectedMonth))continue;const day=Number(e.date.slice(8,10));if(day>=1&&day<=daysInMonth)daily[day-1]+=asCents(e.amount);}
+    const total=daily.reduce((a,b)=>a+b,0);
+    $('chart-month-caption').textContent=`${year}年${month}月 · 每日支出趋势`;
+    $('chart-month-expense').textContent=money(total);
+    const svg=$('expense-chart');svg.replaceChildren();svg.setAttribute('tabindex','0');svg.setAttribute('role','group');svg.setAttribute('aria-label',`${year}年${month}月每日支出折线图，点击图表区域查看对应日期金额`);
+    const W=360,H=238,L=48,R=350,T=22,B=184,plotW=R-L,plotH=B-T,max=niceChartMax(Math.max(...daily));
+    const line=getComputedStyle(document.documentElement).getPropertyValue('--chart-line').trim()||'#d95c43';
+    const fill=getComputedStyle(document.documentElement).getPropertyValue('--chart-fill').trim()||'#f7b28c';
+    const grid=getComputedStyle(document.documentElement).getPropertyValue('--chart-grid').trim()||'#ead8c7';
+    const muted=getComputedStyle(document.documentElement).getPropertyValue('--muted').trim()||'#947462';
+    const x=i=>L+(daysInMonth===1?0:(i/(daysInMonth-1))*plotW);
+    const y=v=>B-(v/max)*plotH;
+    const defs=appendSvg(svg,'defs');
+    const gradient=appendSvg(defs,'linearGradient',{id:'expense-area-gradient',x1:'0',x2:'0',y1:'0',y2:'1'});
+    appendSvg(gradient,'stop',{offset:'0%','stop-color':fill,'stop-opacity':'.48'});
+    appendSvg(gradient,'stop',{offset:'100%','stop-color':fill,'stop-opacity':'.025'});
+    for(let tick=0;tick<=4;tick++){
+      const val=max*tick/4,yy=y(val);
+      appendSvg(svg,'line',{x1:L,y1:yy,x2:R,y2:yy,stroke:grid,'stroke-width':1,'stroke-dasharray':tick===0?'0':'3 5'});
+      appendSvg(svg,'text',{x:L-9,y:yy+4,'text-anchor':'end',fill:muted,'font-size':10,'font-family':'inherit'},compactAxisMoney(val));
+    }
+    const points=daily.map((v,i)=>[x(i),y(v)]);
+    let linePath='';
+    points.forEach(([px,py],i)=>{linePath+=(i?' L ':'M ')+px.toFixed(2)+' '+py.toFixed(2);});
+    const areaPath=`${linePath} L ${R} ${B} L ${L} ${B} Z`;
+    appendSvg(svg,'path',{d:areaPath,fill:'url(#expense-area-gradient)'});
+    appendSvg(svg,'path',{d:linePath,fill:'none',stroke:line,'stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'});
+    const selectedXLabels=[1,5,10,15,20,25,daysInMonth].filter((v,i,a)=>a.indexOf(v)===i&&v<=daysInMonth);
+    for(const day of selectedXLabels){const xx=x(day-1);appendSvg(svg,'text',{x:xx,y:B+24,'text-anchor':'middle',fill:muted,'font-size':10,'font-family':'inherit'},String(day));}
+    appendSvg(svg,'text',{x:W-5,y:B+24,'text-anchor':'end',fill:muted,'font-size':9,'font-family':'inherit'},'日');
+    const selectedDate=$('chart-point-detail').dataset.selectedDate||'';
+    points.forEach(([px,py],i)=>{
+      const value=daily[i],date=String(year).padStart(4,'0')+'-'+pad(month)+'-'+pad(i+1),active=date===selectedDate;
+      if(active)appendSvg(svg,'line',{x1:px,y1:T,x2:px,y2:B,stroke:line,'stroke-width':1.2,'stroke-dasharray':'3 4',opacity:'.5'});
+      appendSvg(svg,'circle',{cx:px,cy:py,r:active?6:(value>0?4:2.3),fill:value>0||active?line:grid,stroke:active?'#fff':'none','stroke-width':active?2:0,opacity:value>0||active?1:.75,'pointer-events':'none'});
+    });
+    if(!selectedDate||!selectedDate.startsWith(selectedMonth)){
+      const maxValue=Math.max(...daily),maxIndex=daily.indexOf(maxValue);
+      $('chart-point-detail').dataset.selectedDate='';
+      $('chart-point-detail').textContent=total?`最高支出：${month}月${maxIndex+1}日 · ${money(maxValue)}`:'本月暂无支出记录';
+    }
+    svg.onclick=event=>{const rect=svg.getBoundingClientRect();if(!rect.width||!rect.height)return;const px=(event.clientX-rect.left)/rect.width*W,py=(event.clientY-rect.top)/rect.height*H;if(px<L-3||px>R+3||py<T-5||py>B+8)return;const index=Math.max(0,Math.min(daysInMonth-1,Math.round((px-L)/plotW*(daysInMonth-1))));showChartPoint(`${String(year).padStart(4,'0')}-${pad(month)}-${pad(index+1)}`,daily[index]);};
+    svg.onkeydown=event=>{if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;event.preventDefault();const current=$('chart-point-detail').dataset.selectedDate;let day=current&&current.startsWith(selectedMonth)?Number(current.slice(8,10))-1:0;day=Math.max(0,Math.min(daysInMonth-1,day+(event.key==='ArrowRight'?1:-1)));showChartPoint(`${String(year).padStart(4,'0')}-${pad(month)}-${pad(day+1)}`,daily[day]);};
+  }
+  function showChartPoint(date,value){$('chart-point-detail').dataset.selectedDate=date;$('chart-point-detail').textContent=`${shortDate(date)} · 支出 ${money(value)}`;renderExpenseChart();}
+  function renderStats(){
+    if(!$('stats-page'))return;
+    const now=today(),todayTotals=periodTotals(now,now),current=dateObject(now),monday=new Date(current);monday.setDate(current.getDate()-((current.getDay()+6)%7));
+    const sunday=new Date(monday);sunday.setDate(monday.getDate()+6);
+    const year=current.getFullYear(),yearTotals=periodTotals(`${year}-01-01`,`${year}-12-31`),weekTotals=periodTotals(isoDate(monday),isoDate(sunday));
+    $('stat-today-range').textContent=`${year}年${shortDate(now)}`;
+    $('stat-week-range').textContent=`${shortDate(isoDate(monday))} — ${shortDate(isoDate(sunday))}`;
+    $('stat-year-range').textContent=`${year}年`;
+    for(const [prefix,totals] of [['today',todayTotals],['week',weekTotals],['year',yearTotals]]){
+      $(`stat-${prefix}-income`).textContent=money(totals.income);
+      $(`stat-${prefix}-expense`).textContent=money(totals.expense);
+    }
+    renderExpenseChart();
+  }
+  let activePage='ledger';
+  function setPage(page,scroll=true){
+    activePage=page==='stats'?'stats':'ledger';
+    $('ledger-page').hidden=activePage!=='ledger';$('stats-page').hidden=activePage!=='stats';
+    $('hero-title').textContent=activePage==='ledger'?'记账本':'收支统计';
+    document.querySelectorAll('[data-page]').forEach(b=>{const active=b.dataset.page===activePage;b.classList.toggle('active',active);b.setAttribute('aria-current',String(active?'page':'false'));});
+    if(activePage==='stats')renderStats();
+    if(scroll)window.scrollTo({top:0,behavior:'smooth'});
+  }
+  document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
+
   // Child pickers open above the editor; closing them never resets the form.
   function openModal(name, nested=false, trigger=null){
     if(opened&&!nested){while(modalStack.length)closeModal(opened);}
@@ -205,11 +302,42 @@
   $('month-apply').addEventListener('click',()=>{selectedMonth=String(homeYear).padStart(4,'0')+'-'+pad(homeMonth);closeModal('month-modal');render();});
   $('month-current').addEventListener('click',()=>{selectedMonth=nowMonth();closeModal('month-modal');render();});
   $('theme-open').addEventListener('click',()=>openModal('theme-modal'));
-  document.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>{applyTheme(b.dataset.themeChoice,true);closeModal('theme-modal');}));
+  document.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>{applyTheme(b.dataset.themeChoice,true);if(activePage==='stats')renderStats();closeModal('theme-modal');}));
   $('backup-open').addEventListener('click',()=>openModal('backup-modal'));
   $('export-btn').addEventListener('click',()=>{if(readError){showToast('本地账目无法读取，不能导出');return;}const backup={version:1,exportedAt:new Date().toISOString(),entries};const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='local-ledger-backup-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);closeModal('backup-modal');showToast('备份已导出');});
-  $('import-btn').addEventListener('click',()=>$('import-file').click());$('import-file').addEventListener('change',async()=>{const f=$('import-file').files[0];if(!f)return;try{const data=JSON.parse(await f.text());const imported=normalize(Array.isArray(data)?data:data.entries);if(!confirm(`将导入 ${imported.length} 条记录，覆盖本机现有账目。确定继续吗？`))return;if(persist(imported,true)){refreshCategories();closeModal('backup-modal');render();showToast('导入完成');}}catch(e){showToast('导入失败：'+(e.message||'文件格式不正确'));}finally{$('import-file').value='';}});
-  window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){load();refreshCategories();render();}if(e.key===THEME_KEY||e.key===null){try{applyTheme(localStorage.getItem(THEME_KEY));}catch(_){applyTheme('fortune');}}});
+  // V6: in-page import sheet matches the themed picker UI; the OS file chooser remains browser-controlled.
+  let pendingImport = null;
+  function resetImportSheet(){
+    pendingImport=null;$('import-file').value='';$('import-file-card').hidden=true;$('import-file-name').textContent='';$('import-file-count').textContent='';$('import-error').hidden=true;$('import-error').textContent='';$('import-confirm').disabled=true;$('import-warning').textContent=`导入会替换当前浏览器中的 ${entries.length} 条账目。建议先导出当前账目作为备份。`;
+  }
+  $('import-btn').addEventListener('click',()=>{resetImportSheet();openModal('import-modal',true,$('import-btn'));});
+  $('import-choose-file').addEventListener('click',()=>{pendingImport=null;$('import-file-card').hidden=true;$('import-confirm').disabled=true;$('import-error').hidden=true;$('import-file').value='';$('import-file').click();});
+  $('import-file').addEventListener('change',async()=>{
+    const file=$('import-file').files&&$('import-file').files[0];if(!file)return;
+    $('import-error').hidden=true;$('import-confirm').disabled=true;pendingImport=null;
+    try{
+      const parsed=JSON.parse(await file.text());
+      const imported=normalize(Array.isArray(parsed)?parsed:parsed.entries);
+      pendingImport=imported;
+      $('import-file-name').textContent=file.name;
+      $('import-file-count').textContent=`包含 ${imported.length} 条有效记账记录`;
+      $('import-file-card').hidden=false;
+      $('import-warning').textContent=`确认后将用这 ${imported.length} 条记录替换当前浏览器中的 ${entries.length} 条账目。`;
+      $('import-confirm').disabled=false;
+    }catch(e){
+      $('import-file-card').hidden=true;
+      $('import-error').textContent='无法读取这个备份文件：'+(e.message||'文件格式不正确');
+      $('import-error').hidden=false;
+    }
+  });
+  $('import-confirm').addEventListener('click',()=>{
+    if(!pendingImport)return;
+    if(persist(pendingImport,true)){
+      const count=pendingImport.length;pendingImport=null;refreshCategories();closeModal('import-modal');closeModal('backup-modal');render();showToast(`导入完成，共 ${count} 条记录`);
+    }
+  });
+  $('import-cancel').addEventListener('click',()=>{pendingImport=null;closeModal('import-modal');});
+  window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){load();refreshCategories();render();}if(e.key===THEME_KEY||e.key===null){try{applyTheme(localStorage.getItem(THEME_KEY));}catch(_){applyTheme('fortune');}if(activePage==='stats')renderStats();}});
   applyTheme(document.documentElement.dataset.theme);
   load();refreshCategories();render();
   if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
