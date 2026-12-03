@@ -366,7 +366,7 @@
       .map(([category,cents])=>({category,cents}))
       .filter(item=>item.cents>0)
       .sort((a,b)=>b.cents-a.cents||a.category.localeCompare(b.category,'zh-CN'))
-      .slice(0,5);
+      .slice(0,3);
 
     const title=$('expense-ranking-title');
     title.textContent=selectedMonth===nowMonth()?'本月支出排行榜':`${month}月支出排行榜`;
@@ -375,7 +375,8 @@
     list.replaceChildren();
     list.dataset.count=String(ranked.length);
     list.style.gridTemplateColumns=ranked.length?`repeat(${ranked.length},minmax(0,1fr))`:'';
-    list.style.maxWidth=ranked.length?`${ranked.length*20}%`:'';
+    list.style.width='100%';
+    list.style.maxWidth=ranked.length?`${(ranked.length/3)*100}%`:'';
     if(!ranked.length){
       const empty=document.createElement('div');
       empty.className='ranking-empty';
@@ -387,9 +388,7 @@
     const rankColors=[
       'var(--chart-line)',
       'color-mix(in srgb,var(--chart-line) 76%,#e6b24c)',
-      'color-mix(in srgb,var(--chart-line) 66%,#64a69b)',
-      'color-mix(in srgb,var(--chart-line) 62%,#d77d8c)',
-      'color-mix(in srgb,var(--chart-line) 58%,#8e82b8)'
+      'color-mix(in srgb,var(--chart-line) 66%,#64a69b)'
     ];
     const fragment=document.createDocumentFragment();
     ranked.forEach((item,index)=>{
