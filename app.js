@@ -650,36 +650,67 @@
     showToast(copied?'JSON 内容已复制，请粘贴并保存为 .json 文件':'请长按文本框，全选并复制 JSON 内容');
   });
   $('export-fallback-close').addEventListener('click',()=>closeModal('export-fallback-modal'));
-  // V6: in-page import sheet matches the themed picker UI; the OS file chooser remains browser-controlled.
+  // V8: accessible JSON import flow with iOS-friendly manual paste and Clipboard API fallback.
   let pendingImport = null;
-  function resetImportSheet(){
+  const defaultPasteHelp = 'iPhone / iPad：点按文本框后长按，选择“粘贴”。如果无法读取剪贴板，也可以直接在这里粘贴。';
+
+  function clearImportPreview(){
     pendingImport=null;
-    $('import-file').value='';
     $('import-file-card').hidden=true;
-    $('import-file-name').textContent='';
-    $('import-file-count').textContent='';
+    $('import-confirm').disabled=true;
     $('import-error').hidden=true;
     $('import-error').textContent='';
-    $('import-confirm').disabled=true;
-    $('import-paste-panel').hidden=true;
+    $('import-warning-text').textContent=`导入会替换当前浏览器中的 ${entries.length} 条账目。建议先导出当前账目作为备份。`;
+  }
+  function updatePasteInputState(){
+    const value=$('import-json-text').value;
+    const trimmed=value.trim();
+    $('import-parse-json').disabled=!trimmed;
+    $('import-paste-count').textContent=trimmed?`${trimmed.length.toLocaleString('zh-CN')} 个字符`:'等待粘贴内容';
+    clearImportPreview();
+    $('import-file').value='';
+  }
+  function setImportMode(mode){
+    const paste=mode==='paste';
+    if(!paste&&document.activeElement===$('import-json-text'))$('import-json-text').blur();
+    $('import-mode-file').classList.toggle('is-active',!paste);
+    $('import-mode-paste').classList.toggle('is-active',paste);
+    $('import-mode-file').setAttribute('aria-pressed',String(!paste));
+    $('import-mode-paste').setAttribute('aria-pressed',String(paste));
+    $('import-file-panel').hidden=paste;
+    $('import-paste-panel').hidden=!paste;
+    $('import-file').value='';
     $('import-json-text').value='';
+    $('import-paste-help').querySelector('span').textContent=defaultPasteHelp;
+    $('import-paste-count').textContent='等待粘贴内容';
     $('import-parse-json').disabled=true;
-    $('import-warning').textContent=`导入会替换当前浏览器中的 ${entries.length} 条账目。建议先导出当前账目作为备份。`;
+    clearImportPreview();
+  }
+  function resetImportSheet(){
+    setImportMode('file');
+    $('import-file-name').textContent='';
+    $('import-file-count').textContent='';
+    $('import-warning-text').textContent=`导入会替换当前浏览器中的 ${entries.length} 条账目。建议先导出当前账目作为备份。`;
   }
   function prepareImportedEntries(text,fileName='粘贴的 JSON'){
     const clean=String(text||'').replace(/^\uFEFF/,'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
     if(!clean)throw Error('请先粘贴 JSON 内容');
     const parsed=JSON.parse(clean);
-    const source=Array.isArray(parsed)?parsed:parsed&&parsed.entries;
+    const source=Array.isArray(parsed)?parsed:(parsed&&Array.isArray(parsed.entries)?parsed.entries:null);
+    if(!source)throw Error('备份文件中未找到有效的 entries 数组');
     const imported=normalize(source);
     pendingImport=imported;
     $('import-file-name').textContent=fileName;
     $('import-file-count').textContent=`包含 ${imported.length} 条有效记账记录`;
     $('import-file-card').hidden=false;
-    $('import-warning').textContent=`确认后将用这 ${imported.length} 条记录替换当前浏览器中的 ${entries.length} 条账目。`;
+    $('import-warning-text').textContent=`确认后将用这 ${imported.length} 条记录替换当前浏览器中的 ${entries.length} 条账目。`;
     $('import-confirm').disabled=false;
     $('import-error').hidden=true;
     $('import-error').textContent='';
+    if(fileName==='粘贴的 JSON 内容'){
+      $('import-paste-count').textContent=`已识别 ${imported.length} 条记录`;
+      $('import-paste-help').querySelector('span').textContent='JSON 格式正确。确认导入前，请核对记录数量并阅读下方替换提示。';
+    }
   }
   function showImportError(error){
     pendingImport=null;
@@ -688,26 +719,67 @@
     $('import-error').textContent='无法读取这个备份：'+(error&&error.message||'JSON 格式不正确');
     $('import-error').hidden=false;
   }
+  function readFileAsText(file){
+    if(typeof file.text==='function')return file.text();
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(String(reader.result||''));
+      reader.onerror=()=>reject(reader.error||Error('文件读取失败'));
+      reader.readAsText(file,'UTF-8');
+    });
+  }
+
   $('import-btn').addEventListener('click',()=>{resetImportSheet();openModal('import-modal',true,$('import-btn'));});
-  $('import-choose-file').addEventListener('click',()=>{pendingImport=null;$('import-file-card').hidden=true;$('import-confirm').disabled=true;$('import-error').hidden=true;$('import-paste-panel').hidden=true;$('import-json-text').value='';$('import-parse-json').disabled=true;$('import-file').value='';$('import-file').click();});
+  $('import-mode-file').addEventListener('click',()=>setImportMode('file'));
+  $('import-mode-paste').addEventListener('click',()=>setImportMode('paste'));
+  $('import-choose-file').addEventListener('click',()=>{
+    clearImportPreview();
+    $('import-file').value='';
+    $('import-file').click();
+  });
   $('import-file').addEventListener('change',async()=>{
-    const file=$('import-file').files&&$('import-file').files[0];if(!file)return;
-    $('import-error').hidden=true;$('import-confirm').disabled=true;pendingImport=null;
-    try{prepareImportedEntries(await file.text(),file.name);}
+    const file=$('import-file').files&&$('import-file').files[0];
+    if(!file)return;
+    clearImportPreview();
+    try{prepareImportedEntries(await readFileAsText(file),file.name);}
     catch(e){showImportError(e);}
   });
-  $('import-paste-toggle').addEventListener('click',()=>{
-    $('import-paste-panel').hidden=false;
-    $('import-json-text').focus();
-    $('import-json-text').scrollIntoView({behavior:'smooth',block:'nearest'});
+
+  const importTextField=$('import-json-text');
+  importTextField.addEventListener('input',updatePasteInputState);
+  importTextField.addEventListener('change',updatePasteInputState);
+  importTextField.addEventListener('paste',()=>window.setTimeout(updatePasteInputState,0));
+  importTextField.addEventListener('compositionend',updatePasteInputState);
+  $('import-paste-clear').addEventListener('click',()=>{
+    importTextField.value='';
+    updatePasteInputState();
+    $('import-paste-help').querySelector('span').textContent=defaultPasteHelp;
   });
-  $('import-json-text').addEventListener('input',()=>{
-    $('import-parse-json').disabled=!$('import-json-text').value.trim();
-    pendingImport=null;$('import-confirm').disabled=true;$('import-file-card').hidden=true;
-    $('import-error').hidden=true;
+  $('import-clipboard-read').addEventListener('click',async()=>{
+    const help=$('import-paste-help').querySelector('span');
+    if(!window.isSecureContext||!navigator.clipboard||typeof navigator.clipboard.readText!=='function'){
+      help.textContent='当前浏览器不支持自动读取剪贴板。请点按文本框后长按，选择“粘贴”。';
+      showToast('请在文本框中长按并选择“粘贴”');
+      return;
+    }
+    try{
+      const clipboardText=await navigator.clipboard.readText();
+      if(!clipboardText.trim()){
+        help.textContent='剪贴板目前没有文字内容。请先复制 JSON，再尝试读取，或直接在文本框中长按粘贴。';
+        showToast('剪贴板没有可粘贴的文字');
+        return;
+      }
+      importTextField.value=clipboardText;
+      updatePasteInputState();
+      help.textContent='已读取剪贴板。请检查内容，再点击“解析并预览”。';
+      showToast('已读取剪贴板内容');
+    }catch(error){
+      help.textContent='浏览器未允许读取剪贴板。请点按文本框，长按并选择“粘贴”。';
+      showToast('无法自动读取，请在文本框中长按粘贴');
+    }
   });
   $('import-parse-json').addEventListener('click',()=>{
-    try{prepareImportedEntries($('import-json-text').value,'粘贴的 JSON 内容');}
+    try{prepareImportedEntries(importTextField.value,'粘贴的 JSON 内容');}
     catch(e){showImportError(e);}
   });
   $('import-confirm').addEventListener('click',()=>{
