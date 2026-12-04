@@ -587,7 +587,69 @@
   $('theme-open').addEventListener('click',()=>openModal('theme-modal'));
   document.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>{applyTheme(b.dataset.themeChoice,true);if(activePage==='stats')renderStats();closeModal('theme-modal');}));
   $('backup-open').addEventListener('click',()=>openModal('backup-modal'));
-  $('export-btn').addEventListener('click',()=>{if(readError){showToast('本地账目无法读取，不能导出');return;}const backup={version:1,exportedAt:new Date().toISOString(),entries};const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='local-ledger-backup-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);closeModal('backup-modal');showToast('备份已导出');});
+  const makeBackupText=()=>JSON.stringify({version:1,exportedAt:new Date().toISOString(),entries},null,2);
+  const backupFileName=()=>`local-ledger-backup-${today()}.json`;
+  async function tryShareBackupFile(text,fileName){
+    if(typeof File==='undefined'||!navigator.share||!navigator.canShare)return false;
+    try{
+      const file=new File([text],fileName,{type:'application/json'});
+      if(!navigator.canShare({files:[file]}))return false;
+      await navigator.share({files:[file],title:'记账本 JSON 备份'});
+      return true;
+    }catch(error){
+      if(error&&error.name==='AbortError')return 'cancelled';
+      return false;
+    }
+  }
+  $('export-btn').addEventListener('click',async()=>{
+    if(readError){showToast('本地账目无法读取，不能导出');return;}
+    const backupText=makeBackupText();
+    const fileName=backupFileName();
+    const isWeChat=/MicroMessenger/i.test(navigator.userAgent||'');
+    if(isWeChat){
+      const shared=await tryShareBackupFile(backupText,fileName);
+      if(shared==='cancelled')return;
+      if(shared){closeModal('backup-modal');showToast('已打开系统分享，请保存 JSON 备份');return;}
+      $('export-json-content').value=backupText;
+      $('export-file-name').textContent=fileName;
+      closeModal('backup-modal');
+      openModal('export-fallback-modal');
+      return;
+    }
+    const blob=new Blob([backupText],{type:'application/json;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download=fileName;
+    a.style.display='none';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    closeModal('backup-modal');
+    showToast('备份已导出');
+  });
+  $('export-copy-btn').addEventListener('click',async()=>{
+    const field=$('export-json-content');
+    const text=field.value;
+    let copied=false;
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(text);
+        copied=true;
+      }
+    }catch(error){}
+    if(!copied){
+      try{
+        field.focus();
+        field.select();
+        field.setSelectionRange(0,field.value.length);
+        copied=document.execCommand('copy');
+      }catch(error){}
+    }
+    showToast(copied?'JSON 内容已复制，请粘贴并保存为 .json 文件':'请长按文本框，全选并复制 JSON 内容');
+  });
+  $('export-fallback-close').addEventListener('click',()=>closeModal('export-fallback-modal'));
   // V6: in-page import sheet matches the themed picker UI; the OS file chooser remains browser-controlled.
   let pendingImport = null;
   function resetImportSheet(){

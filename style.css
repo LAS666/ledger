@@ -498,3 +498,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
  .ranking-name{min-height:13px;margin-top:4px;font-size:10px;}
  .ranking-amount{padding:6px 2px 5px;font-size:clamp(8.5px,2.8vw,10px);letter-spacing:-.035em;border-radius:8px;}
 }
+
+
+/* WeChat H5 export fallback: keep the JSON visible and copyable when Blob downloads are blocked. */
+.export-fallback-tip{margin:0 0 12px;padding:11px 13px;border-radius:13px;background:var(--surface-sub);color:var(--muted);font-size:13px;line-height:1.65;overflow-wrap:anywhere;}
+.export-fallback-tip strong{color:var(--ink);font-weight:800;}
+.export-json-content{display:block;width:100%;height:min(34vh,260px);min-height:150px;margin:0;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.5;box-sizing:border-box;white-space:pre;overflow:auto;user-select:text;-webkit-user-select:text;}
+.export-fallback-sheet .save-button{margin-top:12px;}
