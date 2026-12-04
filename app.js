@@ -481,7 +481,7 @@
   }
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
   document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id);}));
-  document.addEventListener('keydown',e=>{if(!opened)return;if(e.key==='Escape'){closeModal(opened);return;}if(e.key==='Tab'){const els=[...$(opened).querySelectorAll('button,input,select')].filter(el=>!el.hidden&&!el.disabled&&el.getClientRects().length);if(!els.length)return;const first=els[0],last=els[els.length-1];if(e.shiftKey&&(document.activeElement===first||!els.includes(document.activeElement))){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
+  document.addEventListener('keydown',e=>{if(!opened)return;if(e.key==='Escape'){closeModal(opened);return;}if(e.key==='Tab'){const els=[...$(opened).querySelectorAll('button,input,select,textarea')].filter(el=>!el.hidden&&!el.disabled&&el.getClientRects().length);if(!els.length)return;const first=els[0],last=els[els.length-1];if(e.shiftKey&&(document.activeElement===first||!els.includes(document.activeElement))){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
   function updateType(type, cat){formType=type;document.querySelectorAll('[data-type]').forEach(b=>{const active=b.dataset.type===type;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});const categories=[...new Set([...(type==='income'?incomeCategories:expenseCategories),...entries.filter(e=>e.type===type).map(e=>e.category),...(cat?[cat]:[])])];options($('category'),categories,cat||'');syncEntryCategory();}
   function categoryIcon(value, isIncome=false){return value==='all'?'grid':(Object.prototype.hasOwnProperty.call(catIcons,value)?catIcons[value]:(isIncome?'bag':'tag'));}
   function syncFilterCategory(){const value=$('category-filter').value||'all';$('filter-category-label').textContent=value==='all'?'分类':value;$('filter-category-open').classList.toggle('has-selection',value!=='all');$('filter-category-open').setAttribute('aria-label',value==='all'?'按分类筛选':'按分类筛选：'+value);}
@@ -653,27 +653,62 @@
   // V6: in-page import sheet matches the themed picker UI; the OS file chooser remains browser-controlled.
   let pendingImport = null;
   function resetImportSheet(){
-    pendingImport=null;$('import-file').value='';$('import-file-card').hidden=true;$('import-file-name').textContent='';$('import-file-count').textContent='';$('import-error').hidden=true;$('import-error').textContent='';$('import-confirm').disabled=true;$('import-warning').textContent=`导入会替换当前浏览器中的 ${entries.length} 条账目。建议先导出当前账目作为备份。`;
+    pendingImport=null;
+    $('import-file').value='';
+    $('import-file-card').hidden=true;
+    $('import-file-name').textContent='';
+    $('import-file-count').textContent='';
+    $('import-error').hidden=true;
+    $('import-error').textContent='';
+    $('import-confirm').disabled=true;
+    $('import-paste-panel').hidden=true;
+    $('import-json-text').value='';
+    $('import-parse-json').disabled=true;
+    $('import-warning').textContent=`导入会替换当前浏览器中的 ${entries.length} 条账目。建议先导出当前账目作为备份。`;
+  }
+  function prepareImportedEntries(text,fileName='粘贴的 JSON'){
+    const clean=String(text||'').replace(/^\uFEFF/,'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
+    if(!clean)throw Error('请先粘贴 JSON 内容');
+    const parsed=JSON.parse(clean);
+    const source=Array.isArray(parsed)?parsed:parsed&&parsed.entries;
+    const imported=normalize(source);
+    pendingImport=imported;
+    $('import-file-name').textContent=fileName;
+    $('import-file-count').textContent=`包含 ${imported.length} 条有效记账记录`;
+    $('import-file-card').hidden=false;
+    $('import-warning').textContent=`确认后将用这 ${imported.length} 条记录替换当前浏览器中的 ${entries.length} 条账目。`;
+    $('import-confirm').disabled=false;
+    $('import-error').hidden=true;
+    $('import-error').textContent='';
+  }
+  function showImportError(error){
+    pendingImport=null;
+    $('import-file-card').hidden=true;
+    $('import-confirm').disabled=true;
+    $('import-error').textContent='无法读取这个备份：'+(error&&error.message||'JSON 格式不正确');
+    $('import-error').hidden=false;
   }
   $('import-btn').addEventListener('click',()=>{resetImportSheet();openModal('import-modal',true,$('import-btn'));});
-  $('import-choose-file').addEventListener('click',()=>{pendingImport=null;$('import-file-card').hidden=true;$('import-confirm').disabled=true;$('import-error').hidden=true;$('import-file').value='';$('import-file').click();});
+  $('import-choose-file').addEventListener('click',()=>{pendingImport=null;$('import-file-card').hidden=true;$('import-confirm').disabled=true;$('import-error').hidden=true;$('import-paste-panel').hidden=true;$('import-json-text').value='';$('import-parse-json').disabled=true;$('import-file').value='';$('import-file').click();});
   $('import-file').addEventListener('change',async()=>{
     const file=$('import-file').files&&$('import-file').files[0];if(!file)return;
     $('import-error').hidden=true;$('import-confirm').disabled=true;pendingImport=null;
-    try{
-      const parsed=JSON.parse(await file.text());
-      const imported=normalize(Array.isArray(parsed)?parsed:parsed.entries);
-      pendingImport=imported;
-      $('import-file-name').textContent=file.name;
-      $('import-file-count').textContent=`包含 ${imported.length} 条有效记账记录`;
-      $('import-file-card').hidden=false;
-      $('import-warning').textContent=`确认后将用这 ${imported.length} 条记录替换当前浏览器中的 ${entries.length} 条账目。`;
-      $('import-confirm').disabled=false;
-    }catch(e){
-      $('import-file-card').hidden=true;
-      $('import-error').textContent='无法读取这个备份文件：'+(e.message||'文件格式不正确');
-      $('import-error').hidden=false;
-    }
+    try{prepareImportedEntries(await file.text(),file.name);}
+    catch(e){showImportError(e);}
+  });
+  $('import-paste-toggle').addEventListener('click',()=>{
+    $('import-paste-panel').hidden=false;
+    $('import-json-text').focus();
+    $('import-json-text').scrollIntoView({behavior:'smooth',block:'nearest'});
+  });
+  $('import-json-text').addEventListener('input',()=>{
+    $('import-parse-json').disabled=!$('import-json-text').value.trim();
+    pendingImport=null;$('import-confirm').disabled=true;$('import-file-card').hidden=true;
+    $('import-error').hidden=true;
+  });
+  $('import-parse-json').addEventListener('click',()=>{
+    try{prepareImportedEntries($('import-json-text').value,'粘贴的 JSON 内容');}
+    catch(e){showImportError(e);}
   });
   $('import-confirm').addEventListener('click',()=>{
     if(!pendingImport)return;

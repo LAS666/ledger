@@ -505,3 +505,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
 .export-fallback-tip strong{color:var(--ink);font-weight:800;}
 .export-json-content{display:block;width:100%;height:min(34vh,260px);min-height:150px;margin:0;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.5;box-sizing:border-box;white-space:pre;overflow:auto;user-select:text;-webkit-user-select:text;}
 .export-fallback-sheet .save-button{margin-top:12px;}
+
+
+
+/* Import JSON by paste: secondary action alongside file selection. */
+.import-paste-toggle{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:46px;margin-top:10px;padding:10px 16px;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--ink);font-size:14px;font-weight:750;}
+.import-paste-toggle .icon{width:18px;height:18px;color:var(--theme-accent);}
+.import-paste-panel{margin-top:12px;padding:13px;border:1px solid var(--line);border-radius:16px;background:var(--surface-sub);}
+.import-paste-label{display:block;margin-bottom:8px;color:var(--muted);font-size:12px;font-weight:750;}
+.import-json-text{display:block;width:100%;height:150px;min-height:120px;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.5;box-sizing:border-box;resize:vertical;white-space:pre;overflow:auto;user-select:text;-webkit-user-select:text;}
+.import-json-text::placeholder{color:var(--muted);font-family:inherit;font-size:12px;}
+.import-parse-button{width:100%;min-height:44px;margin-top:10px;font-size:14px;}
+.import-parse-button:disabled{opacity:.45;cursor:not-allowed;}
+.import-sheet .import-file-button,.import-sheet .import-paste-toggle{box-sizing:border-box;}

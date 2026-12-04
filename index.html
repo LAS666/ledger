@@ -186,7 +186,7 @@
  <section class="sheet small-sheet picker-sheet export-fallback-sheet" role="dialog" aria-modal="true" aria-labelledby="export-fallback-title" tabindex="-1">
   <div class="sheet-handle"></div>
   <header class="sheet-header"><h2 id="export-fallback-title">导出 JSON 备份</h2><button class="icon-btn" type="button" data-close="export-fallback-modal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></header>
-  <div class="export-fallback-tip">当前微信浏览器不支持直接下载备份文件。复制下面的 JSON 内容，粘贴到文本编辑器或文件工具中，并保存为 <strong id="export-file-name"></strong>。</div>
+  <div class="export-fallback-tip">当前微信环境不支持直接保存文件。你可以复制下面的 JSON 内容，粘贴到文本编辑器并保存为 <strong id="export-file-name"></strong>；也可以在微信右上角菜单中选择「在浏览器打开」，再使用浏览器下载。</div>
   <textarea id="export-json-content" class="export-json-content" readonly spellcheck="false" aria-label="JSON 备份内容"></textarea>
   <button class="primary save-button" type="button" id="export-copy-btn">复制 JSON 内容</button>
   <button class="text-button" type="button" id="export-fallback-close">完成</button>
@@ -198,6 +198,12 @@
   <header class="sheet-header"><h2 id="import-title">导入账目</h2><button class="icon-btn" type="button" data-close="import-modal" aria-label="关闭导入窗口"><svg class="icon"><use href="#i-close"/></svg></button></header>
   <div class="import-intro"><span class="import-intro-icon"><svg class="icon"><use href="#i-upload"/></svg></span><div><strong>选择备份文件</strong><p>请选择之前从记账本导出的 JSON 文件。</p></div></div>
   <button class="import-file-button" type="button" id="import-choose-file"><svg class="icon"><use href="#i-upload"/></svg><span>选择 JSON 文件</span></button>
+  <button class="import-paste-toggle" type="button" id="import-paste-toggle"><svg class="icon"><use href="#i-edit"/></svg><span>粘贴 JSON 内容</span></button>
+  <div class="import-paste-panel" id="import-paste-panel" hidden>
+   <label class="import-paste-label" for="import-json-text">粘贴备份中的完整 JSON 内容</label>
+   <textarea id="import-json-text" class="import-json-text" placeholder='请粘贴以 { 开头的 JSON 备份内容' spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+   <button class="primary import-parse-button" type="button" id="import-parse-json" disabled>解析 JSON 内容</button>
+  </div>
   <div class="import-file-card" id="import-file-card" hidden><span class="import-file-icon"><svg class="icon"><use href="#i-list"/></svg></span><div class="import-file-copy"><strong id="import-file-name"></strong><span id="import-file-count"></span></div><span class="import-file-check"><svg class="icon"><use href="#i-check"/></svg></span></div>
   <div class="import-warning" id="import-warning">导入会替换当前浏览器中的全部账目。建议先导出当前账目作为备份。</div>
   <div class="form-error" id="import-error" role="alert" hidden></div>
